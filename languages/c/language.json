@@ -1,0 +1,9 @@
+{
+  "id": "c",
+  "name": "C",
+  "extensions": [".c"],
+  "monacoLanguage": "c",
+  "check": "gcc --version",
+  "run": "gcc \"${file}\" -o \"${out}\" && \"${out}\"",
+  "installHint": "Windows: install MSYS2 (https://www.msys2.org) and its mingw-w64 gcc, then add it to PATH. Mac: run 'xcode-select --install'. Linux: install build-essential."
+}

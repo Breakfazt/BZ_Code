@@ -1,0 +1,8 @@
+# Downloaded by "npm install" - recreated on any computer
+node_modules/
+# Built app made by "node package-app.js"
+dist/
+# Logs and OS clutter
+npm-debug.log*
+.DS_Store
+Thumbs.db

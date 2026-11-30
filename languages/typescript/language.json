@@ -1,0 +1,9 @@
+{
+  "id": "typescript",
+  "name": "TypeScript",
+  "extensions": [".ts"],
+  "monacoLanguage": "typescript",
+  "check": "npx --version",
+  "run": "npx --yes tsx \"${file}\"",
+  "installHint": "Install Node.js from https://nodejs.org (TypeScript runs through tsx, fetched automatically by npx)."
+}

@@ -1,0 +1,9 @@
+{
+  "id": "java",
+  "name": "Java",
+  "extensions": [".java"],
+  "monacoLanguage": "java",
+  "check": "javac -version",
+  "run": "java \"${file}\"",
+  "installHint": "Install a JDK (17 or newer) from https://adoptium.net and make sure javac is on your PATH."
+}

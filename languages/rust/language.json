@@ -1,0 +1,9 @@
+{
+  "id": "rust",
+  "name": "Rust",
+  "extensions": [".rs"],
+  "monacoLanguage": "rust",
+  "check": "rustc --version",
+  "run": "rustc \"${file}\" -o \"${out}\" && \"${out}\"",
+  "installHint": "Install Rust from https://rustup.rs"
+}

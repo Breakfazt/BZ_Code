@@ -1,0 +1,9 @@
+{
+  "id": "javascript",
+  "name": "JavaScript",
+  "extensions": [".js", ".mjs", ".cjs"],
+  "monacoLanguage": "javascript",
+  "check": "node --version",
+  "run": "node \"${file}\"",
+  "installHint": "Install Node.js from https://nodejs.org"
+}

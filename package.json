@@ -1,0 +1,19 @@
+{
+  "name": "my-ide",
+  "version": "0.1.0",
+  "description": "A small local desktop IDE",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron ."
+  },
+  "dependencies": {
+    "monaco-editor": "*",
+    "@lydell/node-pty": "*",
+    "@xterm/xterm": "^5.5.0",
+    "@xterm/addon-fit": "^0.10.0"
+  },
+  "devDependencies": {
+    "@electron/packager": "*",
+    "electron": "*"
+  }
+}
