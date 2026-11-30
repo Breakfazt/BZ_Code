@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8" />
+  <title>Breakfazt Code</title>
+  <link rel="stylesheet" href="../node_modules/@xterm/xterm/css/xterm.css" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app">
+    <div id="toolbar">
+      <span id="brand" title="Breakfazt Code"><b>BZ</b> Code</span>
+      <span id="view-menu-wrap">
+        <button id="btn-view" title="Settings">⚙ Settings ▾</button>
+        <div id="view-menu" hidden>
+          <button class="menu-item" id="mi-sidebar"><span class="chk"></span>File list<span class="key">Ctrl+B</span></button>
+          <button class="menu-item" id="mi-panel"><span class="chk"></span>Bottom panel<span class="key">Ctrl+J</span></button>
+          <div class="menu-sep"></div>
+          <button class="menu-item" id="mi-all"><span class="chk"></span><span id="mi-all-label">Hide both</span></button>
+          <div class="menu-sep"></div>
+          <button class="menu-item" id="mi-complete"><span class="chk"></span>Code suggestions</button>
+          <button class="menu-item" id="mi-langs"><span class="chk"></span>Languages…</button>
+          <button class="menu-item" id="mi-keys"><span class="chk"></span>Keyboard shortcuts…</button>
+          <button class="menu-item" id="mi-tutorial"><span class="chk"></span>Tutorial…</button>
+        </div>
+      </span>
+      <button id="btn-open">Open Folder</button>
+      <button id="btn-save">Save (Ctrl+S)</button>
+      <button id="btn-run" class="primary">▶ Run (F5)</button>
+      <button id="btn-stop" disabled>■ Stop</button>
+      <span id="status"></span>
+    </div>
+
+    <div id="main">
+      <div id="sidebar">
+        <div id="sidebar-head">
+          <span id="folder-name">No folder open</span>
+          <span id="sidebar-btns">
+            <button id="btn-refresh" title="Refresh the file list">⟳</button>
+            <button id="btn-new" title="New file in the selected folder">📄+</button>
+            <button id="btn-new-folder" title="New folder in the selected folder">📁+</button>
+          </span>
+        </div>
+        <input id="new-file-input" placeholder="filename.py then Enter" hidden />
+        <div id="tree"></div>
+      </div>
+
+      <div id="center">
+        <div id="tabs"></div>
+        <div id="editor"></div>
+        <div id="panel-resizer" title="Drag to resize"></div>
+        <div id="panel">
+          <div id="panel-head">
+            <div id="panel-tabs">
+              <button class="ptab active" data-view="output">OUTPUT</button>
+              <button class="ptab" data-view="terminal">TERMINAL</button>
+            </div>
+            <div id="panel-tools">
+              <span id="output-tools"><button id="btn-clear">Clear</button></span>
+              <span id="terminal-tools" hidden>
+                <select id="term-shell"></select>
+                <button id="term-restart">Restart</button>
+              </span>
+            </div>
+          </div>
+          <div id="view-output">
+            <pre id="output" tabindex="0"></pre>
+          </div>
+          <div id="view-terminal" hidden>
+            <div id="term"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="keys-modal" hidden>
+    <div id="keys-box">
+      <h3>Keyboard shortcuts</h3>
+      <div id="keys-list"></div>
+      <div class="tut-actions"><span class="spacer"></span><button id="keys-close" class="primary">Close</button></div>
+    </div>
+  </div>
+
+  <div id="tut-modal" hidden>
+    <div id="tut-box">
+      <div id="tut-ask">
+        <h3>Welcome to Breakfazt Code 👋</h3>
+        <p>Would you like a quick tour of how everything works? It takes about a minute, and you can find it again any time under <b>⚙ Settings → Tutorial…</b></p>
+        <div class="tut-actions">
+          <button id="tut-no">No thanks</button>
+          <button id="tut-yes" class="primary">Yes, show me</button>
+        </div>
+      </div>
+      <div id="tut-tour" hidden>
+        <div id="tut-step"></div>
+        <h3 id="tut-title"></h3>
+        <div id="tut-body"></div>
+        <div id="tut-dots"></div>
+        <div class="tut-actions">
+          <button id="tut-skip">Close</button>
+          <span class="spacer"></span>
+          <button id="tut-back">Back</button>
+          <button id="tut-next" class="primary">Next</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="lang-modal" hidden>
+    <div id="lang-box">
+      <h3>Languages</h3>
+      <div id="lang-list"></div>
+      <div id="lang-msg"></div>
+      <pre id="tool-progress"></pre>
+      <div id="lang-actions">
+        <button id="lang-tools" class="primary">Install toolchains…</button>
+        <button id="lang-install">Install language from folder…</button>
+        <button id="lang-folder">Open languages folder</button>
+        <button id="lang-close">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="tool-modal" hidden>
+    <div id="tool-box">
+      <h3>Install toolchains</h3>
+      <label class="tool-row tool-all"><input type="checkbox" id="tool-all" /> <span class="tool-name">Select all</span></label>
+      <div id="tool-list"></div>
+      <div id="tool-note"></div>
+      <div id="lang-actions">
+        <button id="tool-go" class="primary" disabled>Install selected</button>
+        <button id="tool-cancel">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="symbols.js"></script>
+  <script src="snippets.js"></script>
+  <script src="errors.js"></script>
+  <!-- xterm must load BEFORE Monaco's loader, otherwise it registers as an AMD module instead of a global. -->
+  <script src="../node_modules/@xterm/xterm/lib/xterm.js"></script>
+  <script src="../node_modules/@xterm/addon-fit/lib/addon-fit.js"></script>
+  <script src="../node_modules/monaco-editor/min/vs/loader.js"></script>
+  <script src="renderer.js"></script>
+</body>
+</html>
