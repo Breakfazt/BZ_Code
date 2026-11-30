@@ -8,6 +8,38 @@ const openFiles = new Map();     // path -> { model, savedVer, dirty }
 const sep = navigator.platform.startsWith('Win') ? '\\' : '/';
 const baseName = (p) => p.split(/[\\/]/).pop();
 
+// ---------- Colors (see colors.js; the Colors page is further down) ----------
+let colors = { main: ColorTools.DEFAULTS.main, secondary: ColorTools.DEFAULTS.secondary };
+let palette = ColorTools.derive(colors.main, colors.secondary);
+
+function monacoThemeData() {
+  const mp = palette.monaco;
+  return {
+    base: 'vs-dark',
+    inherit: true,
+    rules: [
+      { token: 'comment', foreground: mp.comment, fontStyle: 'italic' },
+      { token: 'keyword', foreground: mp.keyword },
+      { token: 'string', foreground: '9ee6b8' },
+      { token: 'number', foreground: 'ffd0a0' },
+      { token: 'type', foreground: '8fd3ff' },
+    ],
+    colors: mp.colors,
+  };
+}
+
+// Recomputes the palette from the two chosen colors and pushes it to the page, the editor and the terminal.
+function applyColors() {
+  palette = ColorTools.derive(colors.main, colors.secondary);
+  const st = document.documentElement.style;
+  for (const [k, v] of Object.entries(palette.css)) st.setProperty(k, v);
+  if (monaco) {
+    monaco.editor.defineTheme('purple-night', monacoThemeData());
+    monaco.editor.setTheme('purple-night');
+  }
+  if (term) term.options.theme = { ...palette.term };
+}
+
 // ---------- Monaco setup ----------
 const monacoBase = new URL('../node_modules/monaco-editor/min', location.href).href;
 self.MonacoEnvironment = {
@@ -22,33 +54,7 @@ self.MonacoEnvironment = {
 require.config({ paths: { vs: monacoBase + '/vs' } });
 require(['vs/editor/editor.main'], (m) => {
   monaco = m;
-  monaco.editor.defineTheme('purple-night', {
-    base: 'vs-dark',
-    inherit: true,
-    rules: [
-      { token: 'comment', foreground: '7d6e9c', fontStyle: 'italic' },
-      { token: 'keyword', foreground: 'c4a7ff' },
-      { token: 'string', foreground: '9ee6b8' },
-      { token: 'number', foreground: 'ffd0a0' },
-      { token: 'type', foreground: '8fd3ff' },
-    ],
-    colors: {
-      'editor.background': '#1a1326',
-      'editor.foreground': '#e9e4f5',
-      'editorLineNumber.foreground': '#6b5a8f',
-      'editorLineNumber.activeForeground': '#ffffff',
-      'editorCursor.foreground': '#ffffff',
-      'editor.selectionBackground': '#4c3584',
-      'editor.lineHighlightBackground': '#241a38',
-      'editorWidget.background': '#221933',
-      'editorSuggestWidget.background': '#221933',
-      'editorSuggestWidget.selectedBackground': '#46327a',
-      'editorIndentGuide.background1': '#2f2247',
-      'editorOverviewRuler.errorForeground': '#ff4d6d',
-      'editorOverviewRuler.warningForeground': '#f5d98a',
-      'editorError.foreground': '#ff4d6d',
-    },
-  });
+  monaco.editor.defineTheme('purple-night', monacoThemeData());
   editor = monaco.editor.create($('#editor'), {
     theme: 'purple-night',
     automaticLayout: true,
@@ -142,7 +148,7 @@ function persist() {
   clearTimeout(persistTimer);
   persistTimer = setTimeout(() => {
     api.saveSession({
-      rootDir, active, files: [...openFiles.keys()], sidebarHidden, panelHidden, completion: completionOn, tutorialSeen,
+      rootDir, active, files: [...openFiles.keys()], sidebarHidden, panelHidden, completion: completionOn, tutorialSeen, colors,
     }).catch(() => {});
   }, 300);
 }
@@ -153,6 +159,12 @@ async function restoreSession() {
     const s = await api.loadSession();
     if (!s || typeof s !== 'object') return;
     if (typeof s.tutorialSeen === 'boolean') tutorialSeen = s.tutorialSeen;
+    if (s.colors && typeof s.colors === 'object') {
+      const m = ColorTools.normHex(s.colors.main), c2 = ColorTools.normHex(s.colors.secondary);
+      if (m) colors.main = m;
+      if (c2) colors.secondary = c2;
+      applyColors();
+    }
     if (typeof s.sidebarHidden === 'boolean') setSidebarHidden(s.sidebarHidden);
     if (typeof s.panelHidden === 'boolean') setPanelHidden(s.panelHidden);
     if (typeof s.completion === 'boolean') setCompletion(s.completion);
@@ -619,9 +631,7 @@ async function openTerminal() {
       fontFamily: 'Consolas, "Courier New", monospace',
       fontSize: 14,
       cursorBlink: true,
-      theme: {
-        background: '#1a1326', foreground: '#e9e4f5', cursor: '#ffffff', selectionBackground: '#46327a',
-      },
+      theme: { ...palette.term },
     });
     fitAddon = new Fit();
     term.loadAddon(fitAddon);
@@ -1154,6 +1164,7 @@ const TUTORIAL = [
     <li><kbd>Ctrl</kbd>+<kbd>Space</kbd> opens suggestions manually. Everything stays on your computer.</li></ul>` },
   { title: 'Settings and shortcuts', body: `<ul>
     <li><b>⚙ Settings</b> lets you hide the file list or the bottom panel for more room, or hide both at once.</li>
+    <li><b>⚙ Settings → Colors…</b> changes the look of the whole app. Pick a main and secondary color from a palette, a color wheel or a hex code, and use <b>Reset</b> to go back to purple and white.</li>
     <li><kbd>Ctrl</kbd>+<kbd>B</kbd> shows or hides the file list. <kbd>Ctrl</kbd>+<kbd>J</kbd> shows or hides the bottom panel.</li>
     <li><kbd>Ctrl</kbd>+<kbd>S</kbd> saves and <kbd>F5</kbd> runs.</li>
     <li>You can reopen this tour any time from <b>⚙ Settings → Tutorial…</b>. Happy coding!</li></ul>` },
@@ -1334,3 +1345,171 @@ window.addEventListener('keydown', (e) => {
     if (k === 'j') { e.preventDefault(); setPanelHidden(!panelHidden); }
   }
 });
+
+// ---------- Colors page (Settings > Colors...) ----------
+const CT = ColorTools;
+let colorTarget = 'main';                 // which color the pickers are editing
+let wheelHsv = { h: 258, s: 0.6, v: 1 };  // wheel position; kept apart so hue survives when it hits black or white
+let wheelDrawnV = -1;
+const WHEEL = 200, WHEEL_R = 100;
+
+function buildPalette() {
+  const grid = $('#pal-grid');
+  grid.innerHTML = '';
+  const add = (hex) => {
+    const b = document.createElement('button');
+    b.className = 'cell';
+    b.dataset.hex = hex;
+    b.title = hex;
+    b.style.background = hex;
+    b.addEventListener('click', () => setColor(hex, 'palette'));
+    grid.appendChild(b);
+  };
+  const hues = [0, 25, 45, 65, 100, 145, 175, 200, 225, 258, 290, 325];
+  for (const l of [0.78, 0.65, 0.52, 0.40]) for (const h of hues) add(CT.hslToHex(h, 0.8, l));
+  const gap = document.createElement('div');
+  gap.className = 'gap';
+  grid.appendChild(gap);
+  add(CT.DEFAULTS.main);
+  add(CT.DEFAULTS.secondary);
+  for (let i = 1; i <= 10; i++) { const v = 255 * (1 - i / 10); add(CT.rgbToHex(v, v, v)); }
+}
+
+function drawWheel() {
+  const v = wheelHsv.v;
+  if (v === wheelDrawnV) return;
+  wheelDrawnV = v;
+  const ctx = $('#wheel').getContext('2d');
+  const img = ctx.createImageData(WHEEL, WHEEL);
+  for (let y = 0; y < WHEEL; y++) {
+    for (let x = 0; x < WHEEL; x++) {
+      const dx = x + 0.5 - WHEEL_R, dy = y + 0.5 - WHEEL_R;
+      const r = Math.hypot(dx, dy);
+      const i = (y * WHEEL + x) * 4;
+      if (r > WHEEL_R) { img.data[i + 3] = 0; continue; }
+      const hue = (Math.atan2(-dy, dx) * 180) / Math.PI;
+      const c = CT.hsvToRgb(hue, r / WHEEL_R, v);
+      img.data[i] = c.r; img.data[i + 1] = c.g; img.data[i + 2] = c.b;
+      img.data[i + 3] = r > WHEEL_R - 1 ? Math.round(255 * (WHEEL_R - r)) : 255; // soft edge
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+}
+
+function placeWheelDot() {
+  const a = (wheelHsv.h * Math.PI) / 180, r = wheelHsv.s * WHEEL_R;
+  const dot = $('#wheel-dot');
+  dot.style.left = WHEEL_R + r * Math.cos(a) + 'px';
+  dot.style.top = WHEEL_R - r * Math.sin(a) + 'px';
+}
+
+// Redraws every part of the page from `colors`. `source` is the control the change came from,
+// so it isn't overwritten while the person is still typing or dragging in it.
+function refreshColorsUI(source) {
+  for (const t of ['main', 'secondary']) {
+    $('#sw-' + t).style.background = colors[t];
+    $('#hx-' + t).textContent = colors[t];
+    $('#ct-' + t).classList.toggle('sel', colorTarget === t);
+  }
+  const hex = colors[colorTarget];
+  for (const c of $('#pal-grid').querySelectorAll('.cell')) c.classList.toggle('sel', c.dataset.hex === hex);
+
+  const rgb = CT.hexToRgb(hex);
+  if (source !== 'hex') { $('#hex-in').value = hex; $('#hex-in').classList.remove('bad'); $('#hex-note').textContent = ''; }
+  if (source !== 'rgb') { $('#rgb-r').value = rgb.r; $('#rgb-g').value = rgb.g; $('#rgb-b').value = rgb.b; }
+
+  if (source !== 'wheel') {
+    const hsv = CT.rgbToHsv(rgb.r, rgb.g, rgb.b);
+    if (hsv.s > 0 && hsv.v > 0) wheelHsv.h = hsv.h; // grey/black have no hue: keep the old one
+    wheelHsv.s = hsv.s; wheelHsv.v = hsv.v;
+  }
+  drawWheel();
+  placeWheelDot();
+  $('#wheel-val').value = Math.round(wheelHsv.v * 100);
+  $('#wheel-prev').style.background = hex;
+
+  $('#col-warn').textContent = CT.luminance(colors.secondary) < 0.15
+    ? 'Heads up: the secondary color is used for highlighted text and the cursor, so very dark colors are hard to see.'
+    : '';
+}
+
+function setColor(hex, source) {
+  colors[colorTarget] = hex;
+  applyColors();
+  persist();
+  refreshColorsUI(source);
+}
+
+function setFromWheel() {
+  const c = CT.hsvToRgb(wheelHsv.h, wheelHsv.s, wheelHsv.v);
+  setColor(CT.rgbToHex(c.r, c.g, c.b), 'wheel');
+}
+
+function showColors() {
+  colorTarget = 'main';
+  refreshColorsUI();
+  $('#colors-modal').hidden = false;
+}
+function closeColors() { $('#colors-modal').hidden = true; if (editor) editor.focus(); }
+
+(function initColorsPage() {
+  buildPalette();
+
+  for (const t of ['main', 'secondary']) {
+    $('#ct-' + t).addEventListener('click', () => { colorTarget = t; refreshColorsUI(); });
+  }
+  for (const tab of document.querySelectorAll('.col-tab')) {
+    tab.addEventListener('click', () => {
+      for (const t of document.querySelectorAll('.col-tab')) t.classList.toggle('sel', t === tab);
+      for (const p of ['pal', 'wheel', 'hex']) $('#pane-' + p).hidden = p !== tab.dataset.pane;
+    });
+  }
+
+  // Color wheel: drag anywhere on the circle; the slider sets brightness.
+  const wheel = $('#wheel');
+  let dragging = false;
+  const pick = (e) => {
+    const rect = wheel.getBoundingClientRect();
+    const dx = (e.clientX - rect.left) * (WHEEL / rect.width) - WHEEL_R;
+    const dy = (e.clientY - rect.top) * (WHEEL / rect.height) - WHEEL_R;
+    wheelHsv.s = Math.min(1, Math.hypot(dx, dy) / WHEEL_R);
+    wheelHsv.h = (((Math.atan2(-dy, dx) * 180) / Math.PI) + 360) % 360;
+    if (wheelHsv.v === 0) wheelHsv.v = 0.01; // at 0 brightness every spot is black, so nudge it
+    setFromWheel();
+  };
+  wheel.addEventListener('pointerdown', (e) => { dragging = true; wheel.setPointerCapture(e.pointerId); pick(e); });
+  wheel.addEventListener('pointermove', (e) => { if (dragging) pick(e); });
+  const stop = () => { dragging = false; };
+  wheel.addEventListener('pointerup', stop);
+  wheel.addEventListener('pointercancel', stop);
+  $('#wheel-val').addEventListener('input', (e) => { wheelHsv.v = Number(e.target.value) / 100; setFromWheel(); });
+
+  // Hex code and RGB numbers
+  $('#hex-in').addEventListener('input', (e) => {
+    const n = CT.normHex(e.target.value);
+    e.target.classList.toggle('bad', !n && e.target.value.trim() !== '');
+    $('#hex-note').textContent = n || e.target.value.trim() === '' ? '' : 'Use 3 or 6 hex digits, like #8b5cf6.';
+    if (n) setColor(n, 'hex');
+  });
+  $('#hex-in').addEventListener('blur', () => refreshColorsUI());
+  const onRgb = () => {
+    const v = ['#rgb-r', '#rgb-g', '#rgb-b'].map((id) => $(id).value);
+    if (v.some((x) => x === '' || !/^\d+$/.test(x) || Number(x) > 255)) return;
+    setColor(CT.rgbToHex(Number(v[0]), Number(v[1]), Number(v[2])), 'rgb');
+  };
+  for (const id of ['#rgb-r', '#rgb-g', '#rgb-b']) {
+    $(id).addEventListener('input', onRgb);
+    $(id).addEventListener('blur', () => refreshColorsUI());
+  }
+
+  $('#col-reset').addEventListener('click', () => {
+    colors = { main: CT.DEFAULTS.main, secondary: CT.DEFAULTS.secondary };
+    applyColors();
+    persist();
+    refreshColorsUI();
+  });
+  $('#col-close').addEventListener('click', closeColors);
+  $('#colors-modal').addEventListener('click', (e) => { if (e.target.id === 'colors-modal') closeColors(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#colors-modal').hidden) closeColors(); });
+  $('#mi-colors').addEventListener('click', () => { closeViewMenu(); showColors(); });
+})();
