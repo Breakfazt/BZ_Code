@@ -298,7 +298,11 @@ ipcMain.handle('run:start', async (_e, file) => {
     return { error: `No language installed for "${extOf(file) || file}" files. Use Languages > Install.` };
   }
   const runTpl = pick(lang.run);
-  if (!runTpl) return { error: `${lang.name} has no run command for ${process.platform}.` };
+  if (!runTpl) {
+    return { error: lang.run
+      ? `${lang.name} has no run command for ${process.platform}.`
+      : `${lang.name} files can't be run. They are for viewing and editing.` };
+  }
 
   const checkTpl = pick(lang.check);
   if (checkTpl && !(await checkOk(checkTpl))) {
@@ -342,9 +346,50 @@ ipcMain.on('run:stdin', (_e, text) => {
   if (child && child.stdin.writable) child.stdin.write(text);
 });
 
+// ---------- Desktop shortcut (built Windows app only) ----------
+// The first time BZ Code.exe runs, it puts a "BZ Code" shortcut on the desktop that points at the exe
+// where it sits now. It only does this once, so deleting the shortcut later sticks.
+const shortcutPath = () => path.join(app.getPath('desktop'), 'BZ Code.lnk');
+const shortcutFlag = () => path.join(app.getPath('userData'), 'shortcut-made.json');
+
+async function makeShortcut({ replace }) {
+  if (!isWin) return { ok: false, message: 'Desktop shortcuts are only created on Windows.' };
+  if (!app.isPackaged) {
+    return { ok: false, message: 'Open the built app (BZ Code.exe) to create a shortcut. There is no exe to point to when started with npm start.' };
+  }
+  const lnk = shortcutPath();
+  let exists = true;
+  try { await fs.access(lnk); } catch { exists = false; }
+  if (exists && !replace) return { ok: true, skipped: true, message: '' };
+  const made = shell.writeShortcutLink(lnk, exists ? 'replace' : 'create', {
+    target: process.execPath,
+    cwd: path.dirname(process.execPath),
+    description: 'Breakfazt Code',
+    icon: process.execPath,
+    iconIndex: 0,
+    appUserModelId: 'com.breakfazt.code',
+  });
+  return made
+    ? { ok: true, message: 'Created a "BZ Code" shortcut on your desktop.' }
+    : { ok: false, message: 'Could not create the desktop shortcut.' };
+}
+ipcMain.handle('app:makeShortcut', () => makeShortcut({ replace: true }));
+
+async function firstRunShortcut() {
+  try { await fs.access(shortcutFlag()); return; } catch { /* not done yet */ }
+  const r = await makeShortcut({ replace: false });
+  if (!r.ok) return;
+  await fs.writeFile(shortcutFlag(), '{}', 'utf8');
+  if (r.message && win && !win.isDestroyed()) {
+    const tell = () => send('app:notice', r.message);
+    if (win.webContents.isLoading()) win.webContents.once('did-finish-load', tell); else tell();
+  }
+}
+
 app.whenReady().then(async () => {
   await reloadLanguages();
   createWindow();
+  firstRunShortcut().catch(() => {});
 });
 app.on('window-all-closed', () => {
   for (const p of terms.values()) {
