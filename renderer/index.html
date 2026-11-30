@@ -160,9 +160,22 @@
       <pre id="tool-progress"></pre>
       <div id="lang-actions">
         <button id="lang-tools" class="primary">Install toolchains…</button>
+        <button id="lang-howto">Language not found?</button>
         <button id="lang-install">Install language from folder…</button>
         <button id="lang-folder">Open languages folder</button>
         <button id="lang-close">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="how-modal" hidden>
+    <div id="how-box">
+      <h3>Languages the installer doesn't cover</h3>
+      <p class="sub">These need to be installed by hand. Once the tool is on your computer, BZ Code finds it by itself. Close and reopen Languages to see the ✓.</p>
+      <div id="how-list"></div>
+      <div id="lang-actions">
+        <button id="how-own">Add a language from a folder…</button>
+        <button id="how-close" class="primary">Close</button>
       </div>
     </div>
   </div>
@@ -175,6 +188,7 @@
       <div id="tool-note"></div>
       <div id="lang-actions">
         <button id="tool-go" class="primary" disabled>Install selected</button>
+        <button id="tool-howto">Language not found?</button>
         <button id="tool-cancel">Cancel</button>
       </div>
     </div>

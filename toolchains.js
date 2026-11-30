@@ -24,10 +24,17 @@ function subdirBins(dir, re) {
   } catch { return []; }
 }
 
+function subdir(dir, re) {
+  try {
+    const d = fs.readdirSync(dir, { withFileTypes: true }).find((e) => e.isDirectory() && re.test(e.name));
+    return d ? [path.join(dir, d.name)] : [];
+  } catch { return []; }
+}
+
 const TOOLCHAINS = [
   {
     id: 'python',
-    name: 'Python 3.13',
+    name: 'Python',
     covers: 'Python',
     size: '~12 MB',
     check: 'python --version',
@@ -44,7 +51,7 @@ const TOOLCHAINS = [
   },
   {
     id: 'java',
-    name: 'Java JDK 21 (Eclipse Temurin)',
+    name: 'Java',
     covers: 'Java',
     size: '~200 MB',
     check: 'javac -version',
@@ -58,8 +65,8 @@ const TOOLCHAINS = [
   },
   {
     id: 'mingw',
-    name: 'C/C++ compiler (MinGW-w64 GCC)',
-    covers: 'C and C++',
+    name: 'C and C++',
+    covers: 'C, C++',
     size: '~300 MB',
     check: 'g++ --version',
     async resolve() {
@@ -99,6 +106,88 @@ const TOOLCHAINS = [
       return { url: `https://go.dev/dl/${f.filename}`, sha256: f.sha256 };
     },
     bins: (dir) => [path.join(dir, 'go', 'bin')],
+  },
+  {
+    id: 'node',
+    name: 'Node.js',
+    covers: 'JavaScript, TypeScript',
+    size: '~35 MB',
+    check: 'node --version',
+    async resolve() {
+      const list = await getJson('https://nodejs.org/dist/index.json');
+      const rel = list.find((r) => r.lts && Array.isArray(r.files) && r.files.includes('win-x64-zip'));
+      if (!rel) throw new Error('No Windows zip in the Node.js release list');
+      const file = `node-${rel.version}-win-x64.zip`;
+      const base = `https://nodejs.org/dist/${rel.version}/`;
+      let sha256;
+      try {
+        const txt = await (await fetch(base + 'SHASUMS256.txt', { headers: { 'User-Agent': 'my-ide' } })).text();
+        const line = txt.split('\n').find((l) => l.trim().endsWith(' ' + file));
+        if (line) sha256 = line.trim().split(/\s+/)[0];
+      } catch { /* checksum is a bonus */ }
+      return { url: base + file, sha256 };
+    },
+    bins: (dir) => subdir(dir, /^node-/),
+  },
+  {
+    id: 'php',
+    name: 'PHP',
+    covers: 'PHP',
+    size: '~30 MB',
+    check: 'php --version',
+    async resolve() {
+      const j = await getJson('https://windows.php.net/downloads/releases/releases.json');
+      const keys = Object.keys(j).filter((k) => /^\d+\.\d+$/.test(k))
+        .sort((a, b) => { const [a1, a2] = a.split('.').map(Number), [b1, b2] = b.split('.').map(Number); return b1 - a1 || b2 - a2; });
+      for (const k of keys) {
+        const z = j[k]['nts-vs17-x64'] && j[k]['nts-vs17-x64'].zip;
+        if (z && z.path) return { url: 'https://windows.php.net/downloads/releases/' + z.path, sha256: z.sha256 };
+      }
+      throw new Error('No Windows PHP zip found');
+    },
+    bins: (dir) => [dir],
+  },
+  {
+    id: 'ruby',
+    name: 'Ruby',
+    covers: 'Ruby',
+    size: '~100 MB',
+    check: 'ruby --version',
+    async resolve() {
+      const rel = await getJson('https://api.github.com/repos/oneclick/rubyinstaller2/releases/latest');
+      const a = (rel.assets || []).find((x) => /^rubyinstaller-\d+\.\d+\.\d+-\d+-x64\.7z$/.test(x.name));
+      if (!a) throw new Error('No Ruby .7z archive in the latest RubyInstaller release');
+      const sha = typeof a.digest === 'string' && a.digest.startsWith('sha256:') ? a.digest.slice(7) : undefined;
+      return { url: a.browser_download_url, sha256: sha };
+    },
+    bins: (dir) => subdirBins(dir, /^rubyinstaller-/),
+  },
+  {
+    id: 'kotlin',
+    name: 'Kotlin',
+    covers: 'Kotlin (also adds Java)',
+    size: '~80 MB',
+    needs: ['java'],
+    check: 'kotlinc -version',
+    async resolve() {
+      const rel = await getJson('https://api.github.com/repos/JetBrains/kotlin/releases/latest');
+      const a = (rel.assets || []).find((x) => /^kotlin-compiler-[0-9.]+\.zip$/.test(x.name));
+      if (!a) throw new Error('No Kotlin compiler zip in the latest release');
+      const sha = typeof a.digest === 'string' && a.digest.startsWith('sha256:') ? a.digest.slice(7) : undefined;
+      return { url: a.browser_download_url, sha256: sha };
+    },
+    bins: (dir) => [path.join(dir, 'kotlinc', 'bin')],
+  },
+  {
+    // The .NET SDK is installed with Microsoft's own dotnet-install script, kept inside our folder.
+    id: 'dotnet',
+    name: 'C# (.NET)',
+    covers: 'C#',
+    size: '~250 MB',
+    check: 'dotnet --version',
+    install: installDotnet,
+    bins: (dir) => [dir],
+    env: (dir) => ({ DOTNET_ROOT: dir, DOTNET_CLI_TELEMETRY_OPTOUT: '1', DOTNET_NOLOGO: '1', DOTNET_CLI_HOME: dir }),
   },
 ];
 
@@ -217,6 +306,31 @@ async function installRust(base, report) {
   }
 }
 
+async function installDotnet(base, report) {
+  const dir = path.join(base, 'dotnet');
+  const script = path.join(base, '_downloads', 'dotnet-install.ps1');
+  await fsp.mkdir(path.dirname(script), { recursive: true });
+  try {
+    report('Downloading the installer script…');
+    await download('https://dot.net/v1/dotnet-install.ps1', script, undefined, () => {});
+    report('Installing .NET. This downloads the SDK and takes a few minutes…');
+    await fsp.rm(dir, { recursive: true, force: true });
+    const ps = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
+    await runInstaller(
+      ps,
+      ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', script, '-Channel', 'LTS', '-InstallDir', dir, '-NoPath'],
+      { ...process.env, DOTNET_CLI_TELEMETRY_OPTOUT: '1' },
+      report
+    );
+    report('Installed');
+  } catch (e) {
+    await fsp.rm(dir, { recursive: true, force: true }).catch(() => {});
+    throw e;
+  } finally {
+    await fsp.rm(script, { force: true }).catch(() => {});
+  }
+}
+
 async function installToolchain(base, tc, report) {
   const final = path.join(base, tc.id);
   const tmp = final + '.tmp';
@@ -253,6 +367,7 @@ async function installAll(base, report, checkOk, ids) {
   if (Array.isArray(ids)) {
     const want = new Set(ids);
     if (want.has('rust')) want.add('mingw'); // Rust links with the MinGW compiler
+    for (const t of TOOLCHAINS) if (want.has(t.id) && t.needs) t.needs.forEach((n) => want.add(n)); // e.g. Kotlin needs Java
     list = TOOLCHAINS.filter((t) => want.has(t.id));
   }
   const results = [];
