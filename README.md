@@ -3,7 +3,10 @@
 A purple, VS Code-style desktop code editor built with Electron and Monaco.
 Runs code, has a built-in terminal, one-click language installer, code suggestions and error markers.
 
-## Run it
+## Just want the app?
+See [INSTALL.md](INSTALL.md) to download the ready-made Windows app from the Releases page. No Node.js needed.
+
+## Run it from source
 1. Install [Node.js](https://nodejs.org) (LTS).
 2. In this folder run:
    ```
