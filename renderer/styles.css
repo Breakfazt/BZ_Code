@@ -204,3 +204,8 @@ button.primary:hover:not(:disabled) { background: var(--purple-hi); }
 #col-prev .body { background: var(--bg); padding: 8px 10px; display: flex; gap: 8px; align-items: center; }
 .col-actions { display: flex; gap: 8px; margin-top: 14px; }
 .col-actions .spacer { flex: 1; }
+
+/* ---- Language badges in front of file names ---- */
+.ficon { display: inline-block; min-width: 20px; height: 14px; line-height: 14px; padding: 0 3px; margin-right: 7px; border-radius: 3px; font: 700 9px/14px Consolas, "Segoe UI", sans-serif; letter-spacing: 0; text-align: center; vertical-align: 1px; white-space: nowrap; user-select: none; }
+.ficon.wide { font-size: 8px; padding: 0 2px; }
+.row .ficon { margin-left: 8px; } /* lines up with the arrow column of folder names */
