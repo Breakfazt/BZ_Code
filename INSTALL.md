@@ -7,7 +7,7 @@ This is the quickest way to get BZ Code. You don't need Node.js or anything else
 ## Install
 
 1. Open the **Releases** page of this repo (the **Releases** link on the right side of the repo page) and pick the newest release.
-2. Under **Assets**, download the zip (it's named like `BZ-Code-v1.3.zip`).
+2. Under **Assets**, download the zip (it's named like `BZ-Code-v1.3.5.zip`).
 3. Find the zip in your Downloads folder, right-click it, and choose **Extract All...**. Extract the whole thing. Don't run the program from inside the zip, because it won't work there.
 4. Move the extracted `BZ Code-win32-x64` folder somewhere permanent, like your Documents or Desktop.
 5. Open the folder and double-click **BZ Code.exe**.
@@ -73,7 +73,7 @@ Only download releases from this repo's own Releases page.
 
 1. A welcome box offers a quick tour. Choose **Yes, show me**, or **No thanks** to skip it. You can reopen it any time under **Settings > Tutorial...**.
 2. Click **Open Folder** and choose the folder with your code.
-3. To run code you need the language installed. Open **Settings > Languages...** and use **Install toolchains...** to pick Python, Java, C/C++, Rust or Go. It downloads them for you, which needs an internet connection and several hundred MB of space for the bigger ones. C#, Ruby, PHP, Kotlin, Swift, Shell, Batch and PowerShell also work if you already have their tools installed. HTML files open in your browser when you press Run, and CSS, JSON, XML, YAML, Markdown, SQL and text files are for editing.
+3. To run code you need the language installed. Open **Settings > Languages...** and use **Install toolchains...** to pick Python, Node.js (JavaScript and TypeScript), Java, C/C++, C#, Rust, Go, Kotlin, PHP or Ruby. It downloads them for you, which needs an internet connection and several hundred MB of space for the bigger ones. Swift, Shell, Batch and PowerShell also work if you already have their tools installed (the **Language not found?** button shows how). HTML files open in your browser when you press Run, and CSS, JSON, XML, YAML, Markdown, SQL and text files are for editing.
 
 ## Change the colors
 
@@ -85,7 +85,7 @@ Open BZ Code, right-click its icon on the taskbar, and choose **Pin to taskbar**
 
 ## Updating
 
-1. Download the newest zip (for example `BZ-Code-v1.3.zip`) from the Releases page.
+1. Download the newest zip (for example `BZ-Code-v1.3.5.zip`) from the Releases page.
 2. Close BZ Code.
 3. Extract the new zip and replace the old `BZ Code-win32-x64` folder with the new one.
 
