@@ -13,6 +13,9 @@
   --white: #ffffff;
   --danger: #ff8fa3;
   --warn: #f5d98a;
+  --bg-deep: #2f2247;
+  --dot: #3a2b5c;
+  --on-main: #ffffff;
 }
 
 * { box-sizing: border-box; }
@@ -23,7 +26,7 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
 button { background: var(--bg-hover); color: var(--text); border: 1px solid var(--border); border-radius: 4px; padding: 4px 10px; cursor: pointer; font: inherit; }
 button:hover:not(:disabled) { background: var(--bg-select); border-color: var(--purple-hi); }
 button:disabled { opacity: 0.4; cursor: default; }
-button.primary { background: var(--purple); border-color: var(--purple-hi); color: var(--white); font-weight: 600; }
+button.primary { background: var(--purple); border-color: var(--purple-hi); color: var(--on-main); font-weight: 600; }
 button.primary:hover:not(:disabled) { background: var(--purple-hi); }
 #status { margin-left: auto; color: var(--muted); }
 
@@ -138,10 +141,10 @@ button.primary:hover:not(:disabled) { background: var(--purple-hi); }
 #tut-box p, #tut-body { line-height: 1.55; color: var(--text, #e9e4f5); }
 #tut-body ul { margin: 8px 0 0; padding-left: 20px; }
 #tut-body li { margin: 4px 0; }
-#tut-body kbd { background: #2f2247; border: 1px solid var(--purple); border-radius: 3px; padding: 0 5px; font: 12px Consolas, monospace; }
+#tut-body kbd { background: var(--bg-deep); border: 1px solid var(--purple); border-radius: 3px; padding: 0 5px; font: 12px Consolas, monospace; }
 #tut-step { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--purple-hi); margin-bottom: 4px; }
 #tut-dots { display: flex; gap: 6px; margin: 16px 0 14px; }
-#tut-dots i { width: 8px; height: 8px; border-radius: 50%; background: #3a2b5c; }
+#tut-dots i { width: 8px; height: 8px; border-radius: 50%; background: var(--dot); }
 #tut-dots i.on { background: var(--purple-hi); }
 .tut-actions { display: flex; gap: 8px; align-items: center; margin-top: 14px; }
 .tut-actions .spacer { flex: 1; }
@@ -155,5 +158,49 @@ button.primary:hover:not(:disabled) { background: var(--purple-hi); }
 #keys-list h4 { margin: 14px 0 6px; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--purple-hi); }
 #keys-list h4:first-child { margin-top: 0; }
 .key-row { display: flex; justify-content: space-between; gap: 16px; padding: 4px 0; border-bottom: 1px solid var(--border); }
-.key-row kbd { background: #2f2247; border: 1px solid var(--purple); border-radius: 3px; padding: 0 6px; font: 12px Consolas, monospace; margin-left: 3px; white-space: nowrap; }
+.key-row kbd { background: var(--bg-deep); border: 1px solid var(--purple); border-radius: 3px; padding: 0 6px; font: 12px Consolas, monospace; margin-left: 3px; white-space: nowrap; }
 .key-row .keys { white-space: nowrap; }
+
+/* ---- Colors page ---- */
+#colors-modal { position: fixed; inset: 0; background: rgba(10, 5, 20, 0.75); display: flex; align-items: center; justify-content: center; z-index: 30; }
+#colors-modal[hidden] { display: none; }
+#colors-box { width: 520px; max-width: 94vw; max-height: 92vh; overflow: auto; background: var(--bg-side); border: 1px solid var(--purple); border-radius: 8px; padding: 18px 22px; box-shadow: 0 10px 40px rgba(0,0,0,0.5); }
+#colors-box h3 { margin: 0 0 4px; color: var(--white); font-size: 18px; }
+#colors-box .sub { margin: 0 0 12px; color: var(--muted); }
+.col-targets { display: flex; gap: 10px; margin-bottom: 12px; }
+.col-target { flex: 1; display: flex; align-items: center; gap: 10px; text-align: left; padding: 8px 10px; border-radius: 6px; }
+.col-target.sel { border-color: var(--white); background: var(--bg-select); }
+.col-target .sw { width: 28px; height: 28px; border-radius: 5px; border: 1px solid rgba(255,255,255,0.35); flex: none; }
+.col-target b { display: block; }
+.col-target small { color: var(--muted); font-family: Consolas, monospace; }
+.col-tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--border); margin-bottom: 12px; }
+.col-tab { background: transparent; border: none; border-bottom: 2px solid transparent; border-radius: 0; padding: 6px 14px; color: var(--muted); }
+.col-tab.sel { color: var(--white); border-bottom-color: var(--white); }
+.col-pane[hidden] { display: none; }
+#pal-grid { display: grid; grid-template-columns: repeat(12, 1fr); gap: 5px; }
+#pal-grid .cell { aspect-ratio: 1; border-radius: 5px; border: 1px solid rgba(255,255,255,0.18); padding: 0; cursor: pointer; }
+#pal-grid .cell:hover { transform: scale(1.12); border-color: var(--white); }
+#pal-grid .cell.sel { outline: 2px solid var(--white); outline-offset: 1px; }
+#pal-grid .gap { grid-column: 1 / -1; height: 4px; }
+#wheel-wrap { display: flex; gap: 18px; align-items: flex-start; }
+#wheel-area { position: relative; width: 200px; height: 200px; flex: none; touch-action: none; }
+#wheel { display: block; width: 200px; height: 200px; border-radius: 50%; cursor: crosshair; }
+#wheel-dot { position: absolute; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px #000, inset 0 0 0 1px #000; pointer-events: none; }
+#wheel-side { flex: 1; min-width: 0; }
+#wheel-side label { display: block; margin-bottom: 4px; color: var(--muted); }
+#wheel-val { width: 100%; accent-color: var(--purple); }
+#wheel-prev { height: 44px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.35); margin-top: 12px; }
+.hex-row { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.hex-row label { width: 44px; color: var(--muted); }
+.col-in { background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 4px; padding: 5px 8px; font: 13px Consolas, monospace; outline: none; }
+.col-in:focus { border-color: var(--purple-hi); }
+.col-in.bad { border-color: var(--danger); }
+#hex-in { width: 110px; }
+.rgb-in { width: 62px; }
+#hex-note { color: var(--muted); margin: 4px 0 0; min-height: 1.2em; }
+#col-warn { color: var(--warn); margin: 10px 0 0; min-height: 1.2em; }
+#col-prev { margin-top: 12px; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+#col-prev .bar { background: var(--bg-bar); padding: 6px 10px; color: var(--white); font-weight: 700; }
+#col-prev .body { background: var(--bg); padding: 8px 10px; display: flex; gap: 8px; align-items: center; }
+.col-actions { display: flex; gap: 8px; margin-top: 14px; }
+.col-actions .spacer { flex: 1; }

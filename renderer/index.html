@@ -20,6 +20,7 @@
           <div class="menu-sep"></div>
           <button class="menu-item" id="mi-complete"><span class="chk"></span>Code suggestions</button>
           <button class="menu-item" id="mi-langs"><span class="chk"></span>Languages…</button>
+          <button class="menu-item" id="mi-colors"><span class="chk"></span>Colors…</button>
           <button class="menu-item" id="mi-keys"><span class="chk"></span>Keyboard shortcuts…</button>
           <button class="menu-item" id="mi-tutorial"><span class="chk"></span>Tutorial…</button>
         </div>
@@ -70,6 +71,49 @@
             <div id="term"></div>
           </div>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="colors-modal" hidden>
+    <div id="colors-box">
+      <h3>Colors</h3>
+      <p class="sub">Pick a main color and a secondary color. Changes show up right away.</p>
+      <div class="col-targets">
+        <button class="col-target sel" id="ct-main"><span class="sw" id="sw-main"></span><span><b>Main color</b><small id="hx-main"></small><br><small>backgrounds, buttons, accents</small></span></button>
+        <button class="col-target" id="ct-secondary"><span class="sw" id="sw-secondary"></span><span><b>Secondary color</b><small id="hx-secondary"></small><br><small>highlights, titles, cursor</small></span></button>
+      </div>
+      <div class="col-tabs">
+        <button class="col-tab sel" data-pane="pal">Palette</button>
+        <button class="col-tab" data-pane="wheel">Color wheel</button>
+        <button class="col-tab" data-pane="hex">Hex code</button>
+      </div>
+      <div class="col-pane" id="pane-pal"><div id="pal-grid"></div></div>
+      <div class="col-pane" id="pane-wheel" hidden>
+        <div id="wheel-wrap">
+          <div id="wheel-area"><canvas id="wheel" width="200" height="200"></canvas><div id="wheel-dot"></div></div>
+          <div id="wheel-side">
+            <label for="wheel-val">Brightness</label>
+            <input type="range" id="wheel-val" min="0" max="100" value="100">
+            <div id="wheel-prev"></div>
+          </div>
+        </div>
+      </div>
+      <div class="col-pane" id="pane-hex" hidden>
+        <div class="hex-row"><label for="hex-in">Hex</label><input class="col-in" id="hex-in" maxlength="9" spellcheck="false" placeholder="#8b5cf6"></div>
+        <div class="hex-row"><label>RGB</label>
+          <input class="col-in rgb-in" id="rgb-r" type="number" min="0" max="255" title="Red">
+          <input class="col-in rgb-in" id="rgb-g" type="number" min="0" max="255" title="Green">
+          <input class="col-in rgb-in" id="rgb-b" type="number" min="0" max="255" title="Blue">
+        </div>
+        <p id="hex-note"></p>
+      </div>
+      <div id="col-warn"></div>
+      <div id="col-prev"><div class="bar">Preview</div><div class="body"><button class="primary">Button</button><button>Button</button><span>Sample text</span></div></div>
+      <div class="col-actions">
+        <button id="col-reset">Reset to original colors</button>
+        <span class="spacer"></span>
+        <button id="col-close" class="primary">Done</button>
       </div>
     </div>
   </div>
@@ -136,6 +180,7 @@
   </div>
 
   <script src="symbols.js"></script>
+  <script src="colors.js"></script>
   <script src="snippets.js"></script>
   <script src="errors.js"></script>
   <!-- xterm must load BEFORE Monaco's loader, otherwise it registers as an AMD module instead of a global. -->
