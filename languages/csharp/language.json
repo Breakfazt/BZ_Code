@@ -1,0 +1,11 @@
+{
+  "id": "csharp",
+  "name": "C#",
+  "extensions": [
+    ".cs"
+  ],
+  "monacoLanguage": "csharp",
+  "check": "dotnet --version",
+  "run": "dotnet run \"${file}\"",
+  "installHint": "Install the .NET SDK 10 or newer from https://dotnet.microsoft.com/download (it can run a single .cs file)."
+}

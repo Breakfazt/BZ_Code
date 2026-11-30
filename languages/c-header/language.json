@@ -1,0 +1,10 @@
+{
+  "id": "c-header",
+  "name": "C/C++ header",
+  "extensions": [
+    ".h",
+    ".hpp"
+  ],
+  "monacoLanguage": "cpp",
+  "installHint": "Edit only. Header files are compiled through the .c or .cpp file that includes them."
+}

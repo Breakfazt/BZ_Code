@@ -1,0 +1,9 @@
+{
+  "id": "javascript-react",
+  "name": "JavaScript (React)",
+  "extensions": [
+    ".jsx"
+  ],
+  "monacoLanguage": "javascript",
+  "installHint": "Edit only. JSX needs a build tool to run."
+}

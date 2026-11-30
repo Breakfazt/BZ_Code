@@ -1,0 +1,11 @@
+{
+  "id": "php",
+  "name": "PHP",
+  "extensions": [
+    ".php"
+  ],
+  "monacoLanguage": "php",
+  "check": "php --version",
+  "run": "php \"${file}\"",
+  "installHint": "Install PHP from https://www.php.net/downloads and add it to PATH."
+}

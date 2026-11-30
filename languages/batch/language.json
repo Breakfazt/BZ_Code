@@ -1,0 +1,13 @@
+{
+  "id": "batch",
+  "name": "Batch",
+  "extensions": [
+    ".bat",
+    ".cmd"
+  ],
+  "monacoLanguage": "bat",
+  "run": {
+    "win32": "\"${file}\""
+  },
+  "installHint": "Batch files only run on Windows."
+}

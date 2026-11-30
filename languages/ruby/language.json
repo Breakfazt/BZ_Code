@@ -1,0 +1,11 @@
+{
+  "id": "ruby",
+  "name": "Ruby",
+  "extensions": [
+    ".rb"
+  ],
+  "monacoLanguage": "ruby",
+  "check": "ruby --version",
+  "run": "ruby \"${file}\"",
+  "installHint": "Windows: install Ruby from https://rubyinstaller.org. Mac: 'brew install ruby'. Linux: install ruby from your package manager."
+}

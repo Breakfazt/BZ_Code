@@ -1,0 +1,15 @@
+{
+  "id": "html",
+  "name": "HTML",
+  "extensions": [
+    ".html",
+    ".htm"
+  ],
+  "monacoLanguage": "html",
+  "run": {
+    "win32": "start \"\" \"${file}\"",
+    "darwin": "open \"${file}\"",
+    "default": "xdg-open \"${file}\""
+  },
+  "installHint": "Running an HTML file opens it in your default web browser."
+}

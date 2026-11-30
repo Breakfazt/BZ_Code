@@ -1,0 +1,9 @@
+{
+  "id": "text",
+  "name": "Plain text",
+  "extensions": [
+    ".txt"
+  ],
+  "monacoLanguage": "plaintext",
+  "installHint": "Edit only."
+}

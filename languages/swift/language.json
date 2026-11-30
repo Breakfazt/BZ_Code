@@ -1,0 +1,11 @@
+{
+  "id": "swift",
+  "name": "Swift",
+  "extensions": [
+    ".swift"
+  ],
+  "monacoLanguage": "swift",
+  "check": "swift --version",
+  "run": "swift \"${file}\"",
+  "installHint": "Install Swift from https://www.swift.org/install and make sure 'swift' is on your PATH."
+}

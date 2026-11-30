@@ -1,0 +1,9 @@
+{
+  "id": "xml",
+  "name": "XML",
+  "extensions": [
+    ".xml"
+  ],
+  "monacoLanguage": "xml",
+  "installHint": "Edit only."
+}

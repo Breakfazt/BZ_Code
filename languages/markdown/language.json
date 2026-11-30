@@ -1,0 +1,9 @@
+{
+  "id": "markdown",
+  "name": "Markdown",
+  "extensions": [
+    ".md"
+  ],
+  "monacoLanguage": "markdown",
+  "installHint": "Edit only."
+}

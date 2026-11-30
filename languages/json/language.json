@@ -1,0 +1,9 @@
+{
+  "id": "json",
+  "name": "JSON",
+  "extensions": [
+    ".json"
+  ],
+  "monacoLanguage": "json",
+  "installHint": "Edit only."
+}

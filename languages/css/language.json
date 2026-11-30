@@ -1,0 +1,9 @@
+{
+  "id": "css",
+  "name": "CSS",
+  "extensions": [
+    ".css"
+  ],
+  "monacoLanguage": "css",
+  "installHint": "Edit only. CSS files can't be run on their own."
+}

@@ -1,0 +1,11 @@
+{
+  "id": "shell",
+  "name": "Shell",
+  "extensions": [
+    ".sh"
+  ],
+  "monacoLanguage": "shell",
+  "check": "bash --version",
+  "run": "bash \"${file}\"",
+  "installHint": "Windows: install Git for Windows (https://git-scm.com), which includes Git Bash, and add it to PATH, or use WSL. Mac and Linux already have bash."
+}

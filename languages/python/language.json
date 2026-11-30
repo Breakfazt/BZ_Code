@@ -1,9 +1,18 @@
 {
   "id": "python",
   "name": "Python",
-  "extensions": [".py"],
+  "extensions": [
+    ".py",
+    ".pyw"
+  ],
   "monacoLanguage": "python",
-  "check": { "win32": "python --version", "default": "python3 --version" },
-  "run": { "win32": "python -u \"${file}\"", "default": "python3 -u \"${file}\"" },
+  "check": {
+    "win32": "python --version",
+    "default": "python3 --version"
+  },
+  "run": {
+    "win32": "python -u \"${file}\"",
+    "default": "python3 -u \"${file}\""
+  },
   "installHint": "Install Python from https://www.python.org/downloads/ (tick 'Add python.exe to PATH' on Windows)."
 }

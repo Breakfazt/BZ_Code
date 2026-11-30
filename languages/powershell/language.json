@@ -1,0 +1,17 @@
+{
+  "id": "powershell",
+  "name": "PowerShell",
+  "extensions": [
+    ".ps1"
+  ],
+  "monacoLanguage": "powershell",
+  "check": {
+    "win32": "powershell -NoProfile -Command exit",
+    "default": "pwsh --version"
+  },
+  "run": {
+    "win32": "powershell -NoProfile -ExecutionPolicy Bypass -File \"${file}\"",
+    "default": "pwsh -File \"${file}\""
+  },
+  "installHint": "Windows has PowerShell built in. Mac and Linux: install PowerShell 7 from https://aka.ms/powershell."
+}

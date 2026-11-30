@@ -27,6 +27,8 @@ contextBridge.exposeInMainWorld('api', {
   installLanguage: () => ipcRenderer.invoke('lang:install'),
   openLanguagesFolder: () => ipcRenderer.invoke('lang:openFolder'),
   listToolchains: () => ipcRenderer.invoke('tools:list'),
+  makeShortcut: () => ipcRenderer.invoke('app:makeShortcut'),
+  onNotice: (cb) => ipcRenderer.on('app:notice', (_e, msg) => cb(msg)),
   installToolchains: (ids) => ipcRenderer.invoke('tools:install', ids),
   onToolProgress: (cb) => ipcRenderer.on('tools:progress', (_e, p) => cb(p)),
 });

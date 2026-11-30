@@ -1,0 +1,10 @@
+{
+  "id": "yaml",
+  "name": "YAML",
+  "extensions": [
+    ".yml",
+    ".yaml"
+  ],
+  "monacoLanguage": "yaml",
+  "installHint": "Edit only."
+}

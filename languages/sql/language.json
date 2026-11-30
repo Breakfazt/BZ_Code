@@ -1,0 +1,9 @@
+{
+  "id": "sql",
+  "name": "SQL",
+  "extensions": [
+    ".sql"
+  ],
+  "monacoLanguage": "sql",
+  "installHint": "Edit only. SQL files have syntax coloring but no run command."
+}

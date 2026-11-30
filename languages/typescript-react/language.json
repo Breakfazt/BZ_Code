@@ -1,0 +1,9 @@
+{
+  "id": "typescript-react",
+  "name": "TypeScript (React)",
+  "extensions": [
+    ".tsx"
+  ],
+  "monacoLanguage": "typescript",
+  "installHint": "Edit only. TSX needs a build tool to run."
+}
