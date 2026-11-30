@@ -71,9 +71,8 @@ button.primary:hover:not(:disabled) { background: var(--purple-hi); }
 
 #lang-modal { position: fixed; inset: 0; background: rgba(10, 5, 20, 0.7); display: flex; align-items: center; justify-content: center; z-index: 10; }
 #lang-modal[hidden] { display: none; }
-#lang-box { width: 640px; max-width: 92vw; max-height: 80vh; overflow: auto; background: var(--bg-side); border: 1px solid var(--purple); border-radius: 6px; padding: 16px; }
+#lang-box { width: 1000px; max-width: 96vw; max-height: 92vh; overflow: auto; background: var(--bg-side); border: 1px solid var(--purple); border-radius: 6px; padding: 16px; }
 #lang-box h3 { margin: 0 0 10px; color: var(--white); }
-.lang-row { padding: 4px 0; font-family: Consolas, monospace; }
 #lang-msg { margin: 10px 0; color: var(--warn); white-space: pre-wrap; min-height: 1em; }
 #tool-progress { margin: 0 0 10px; font: 12px Consolas, monospace; color: var(--lavender); white-space: pre-wrap; }
 #lang-actions { display: flex; gap: 8px; flex-wrap: wrap; }
@@ -83,7 +82,7 @@ button.primary:hover:not(:disabled) { background: var(--purple-hi); }
 
 #tool-modal { position: fixed; inset: 0; background: rgba(10, 5, 20, 0.7); display: flex; align-items: center; justify-content: center; z-index: 20; }
 #tool-modal[hidden] { display: none; }
-#tool-box { width: 520px; max-width: 92vw; max-height: 80vh; overflow: auto; background: var(--bg-side); border: 1px solid var(--purple); border-radius: 6px; padding: 16px; }
+#tool-box { width: 640px; max-width: 92vw; max-height: 80vh; overflow: auto; background: var(--bg-side); border: 1px solid var(--purple); border-radius: 6px; padding: 16px; }
 #tool-box h3 { margin: 0 0 10px; color: var(--white); }
 .tool-row { display: flex; align-items: center; gap: 10px; padding: 6px 4px; cursor: pointer; border-radius: 4px; }
 .tool-row:hover { background: var(--bg-hover); }
@@ -209,3 +208,37 @@ button.primary:hover:not(:disabled) { background: var(--purple-hi); }
 .ficon { display: inline-block; min-width: 20px; height: 14px; line-height: 14px; padding: 0 3px; margin-right: 7px; border-radius: 3px; font: 700 9px/14px Consolas, "Segoe UI", sans-serif; letter-spacing: 0; text-align: center; vertical-align: 1px; white-space: nowrap; user-select: none; }
 .ficon.wide { font-size: 8px; padding: 0 2px; }
 .row .ficon { margin-left: 8px; } /* lines up with the arrow column of folder names */
+
+/* ---- Languages page: grouped cards in columns ---- */
+.lang-sum { color: var(--muted); margin-bottom: 4px; }
+.lang-group { margin: 14px 0 6px; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--purple-hi); border-bottom: 1px solid var(--border); padding-bottom: 3px; }
+.lang-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 6px; }
+.lang-card { display: flex; align-items: center; gap: 4px; padding: 6px 8px; border: 1px solid var(--border); border-radius: 5px; background: var(--bg); min-width: 0; }
+.lang-card .ficon { margin: 0 6px 0 0; flex: none; }
+.lang-card.missing { cursor: pointer; border-style: dashed; }
+.lang-card.missing:hover { border-color: var(--purple-hi); background: var(--bg-hover); }
+.lang-mark { width: 14px; flex: none; color: #ffffff; font-weight: 700; }
+.lang-card.missing .lang-mark { color: var(--danger); }
+.lang-text { display: flex; flex-direction: column; min-width: 0; }
+.lang-text b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lang-text small { color: var(--muted); font-family: Consolas, monospace; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ---- Install toolchains picker: two columns, name with a small line under it ---- */
+#tool-list { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; }
+#tool-list .tool-row { border: 1px solid var(--border); border-radius: 5px; background: var(--bg); padding: 7px 10px; }
+.tool-text { display: flex; flex-direction: column; min-width: 0; }
+.tool-text small { color: var(--muted); font-size: 11px; }
+
+/* ---- "Language not found?" help window ---- */
+#how-modal { position: fixed; inset: 0; background: rgba(10, 5, 20, 0.7); display: flex; align-items: center; justify-content: center; z-index: 25; }
+#how-modal[hidden] { display: none; }
+#how-box { width: 760px; max-width: 94vw; max-height: 90vh; overflow: auto; background: var(--bg-side); border: 1px solid var(--purple); border-radius: 6px; padding: 16px; }
+#how-box h3 { margin: 0 0 4px; color: var(--white); }
+#how-box .sub { margin: 0 0 12px; color: var(--muted); }
+#how-list { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+.how-card { border: 1px solid var(--border); border-radius: 5px; background: var(--bg); padding: 8px 10px; }
+.how-head { display: flex; align-items: center; margin-bottom: 4px; }
+.how-head .ficon { margin: 0 6px 0 4px; }
+.how-hint { color: var(--muted); line-height: 1.45; font-size: 12px; }
+.how-tip { grid-column: 1 / -1; color: var(--lavender); font-size: 12px; }
+.lang-mark.bad { color: var(--danger); }
