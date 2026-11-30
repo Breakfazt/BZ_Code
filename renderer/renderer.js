@@ -500,19 +500,61 @@ async function refreshLanguages() {
   for (const [p, f] of openFiles) applyLanguage(f.model, p);
 }
 
+// Languages page: grouped, laid out in columns so it is wide rather than tall.
+const LANG_GROUPS = [
+  ['Programming', ['python', 'javascript', 'typescript', 'java', 'c', 'cpp', 'c-header', 'csharp', 'go', 'rust', 'kotlin', 'swift', 'ruby', 'php']],
+  ['Scripts and shell', ['shell', 'batch', 'powershell']],
+  ['Web', ['html', 'css', 'javascript-react', 'typescript-react']],
+  ['Data and documents', ['json', 'xml', 'yaml', 'sql', 'markdown', 'text']],
+];
+
 function showLanguages(msg) {
   $('#lang-modal').hidden = false;
   $('#lang-msg').textContent = msg || '';
   const list = $('#lang-list');
   list.replaceChildren();
-  for (const l of languages) {
-    const row = document.createElement('div');
-    row.className = 'lang-row';
-    row.textContent =
-      `${l.installed ? '✓' : '✗'}  ${l.name}  (${l.extensions.join(' ')})` +
-      (l.installed ? '' : `\n     not found. ${l.installHint || ''}`);
-    row.style.whiteSpace = 'pre-wrap';
-    list.appendChild(row);
+
+  const byId = new Map(languages.map((l) => [l.id, l]));
+  const used = new Set();
+  const groups = LANG_GROUPS.map(([title, ids]) => [title, ids.map((id) => byId.get(id)).filter(Boolean)]);
+  groups.forEach(([, items]) => items.forEach((l) => used.add(l.id)));
+  const extra = languages.filter((l) => !used.has(l.id)); // languages the user added themselves
+  if (extra.length) groups.push(['Added by you', extra]);
+
+  const ready = languages.filter((l) => l.installed).length;
+  const sum = document.createElement('div');
+  sum.className = 'lang-sum';
+  sum.textContent = `${ready} of ${languages.length} ready to use. Click a language marked ✗ to see how to get it.`;
+  list.appendChild(sum);
+
+  for (const [title, items] of groups) {
+    if (!items.length) continue;
+    const h = document.createElement('h4');
+    h.className = 'lang-group';
+    h.textContent = title;
+    const grid = document.createElement('div');
+    grid.className = 'lang-grid';
+    for (const l of items) {
+      const card = document.createElement('div');
+      card.className = 'lang-card' + (l.installed ? '' : ' missing');
+      const mark = document.createElement('span');
+      mark.className = 'lang-mark';
+      mark.textContent = l.installed ? '✓' : '✗';
+      const text = document.createElement('span');
+      text.className = 'lang-text';
+      const name = document.createElement('b');
+      name.textContent = l.name;
+      const exts = document.createElement('small');
+      exts.textContent = l.extensions.join(' ') + (l.run ? '' : '  · edit only');
+      text.append(name, exts);
+      card.append(mark, fileBadge('x' + l.extensions[0]), text);
+      if (!l.installed) {
+        card.title = l.installHint || 'Not found';
+        card.addEventListener('click', () => { $('#lang-msg').textContent = `${l.name} not found. ${l.installHint || ''}`; });
+      }
+      grid.appendChild(card);
+    }
+    list.append(h, grid);
   }
 }
 
@@ -567,9 +609,9 @@ async function openToolPicker() {
     const open = boxes.filter((b) => !b.disabled);
     $('#tool-go').disabled = !boxes.some((b) => b.checked);
     $('#tool-all').checked = open.length > 0 && open.every((b) => b.checked);
-    $('#tool-note').textContent = boxes.some((b) => b.checked && b.value === 'rust')
-      ? 'Rust needs the C/C++ compiler, so it is added automatically if missing.'
-      : '';
+    const on = (id) => boxes.some((b) => b.checked && b.value === id);
+    $('#tool-note').textContent = on('rust') ? 'Rust needs the C and C++ compiler, so it is added automatically if missing.'
+      : on('kotlin') ? 'Kotlin needs Java, so it is added automatically if missing.' : '';
   };
 
   for (const t of tools) {
@@ -581,13 +623,14 @@ async function openToolPicker() {
     box.disabled = t.installed;
     box.addEventListener('change', sync);
     boxes.push(box);
-    const name = document.createElement('span');
-    name.className = 'tool-name';
+    const text = document.createElement('span');
+    text.className = 'tool-text';
+    const name = document.createElement('b');
     name.textContent = t.name;
-    const meta = document.createElement('span');
-    meta.className = 'tool-meta';
-    meta.textContent = t.installed ? '✓ already available' : `${t.covers} · ${t.size}`;
-    row.append(box, name, meta);
+    const meta = document.createElement('small');
+    meta.textContent = t.installed ? '✓ ready' : (t.covers === t.name ? t.size : `${t.covers} · ${t.size}`);
+    text.append(name, meta);
+    row.append(box, text);
     list.appendChild(row);
   }
 
@@ -617,6 +660,51 @@ $('#lang-folder').addEventListener('click', async () => {
   $('#lang-msg').textContent = 'Drop a language folder in there, then reopen Languages to refresh.';
 });
 $('#lang-close').addEventListener('click', () => { $('#lang-modal').hidden = true; });
+
+// ---------- "Language not found?" help: languages the installer does not cover ----------
+const INSTALLER_COVERS = new Set(['python', 'javascript', 'typescript', 'java', 'c', 'cpp', 'rust', 'go', 'php', 'ruby', 'kotlin', 'csharp']);
+
+async function showHowTo() {
+  if (!languages.length) await refreshLanguages();
+  const list = $('#how-list');
+  list.replaceChildren();
+  const items = languages.filter((l) => l.run && !INSTALLER_COVERS.has(l.id));
+  for (const l of items) {
+    const card = document.createElement('div');
+    card.className = 'how-card';
+    const head = document.createElement('div');
+    head.className = 'how-head';
+    const st = document.createElement('span');
+    st.className = 'lang-mark' + (l.installed ? '' : ' bad');
+    st.textContent = l.installed ? '✓' : '✗';
+    const nm = document.createElement('b');
+    nm.textContent = l.name;
+    head.append(st, fileBadge('x' + l.extensions[0]), nm);
+    const hint = document.createElement('div');
+    hint.className = 'how-hint';
+    hint.textContent = l.installHint || 'Install its tools and make sure they are on your PATH.';
+    card.append(head, hint);
+    list.appendChild(card);
+  }
+  const tip = document.createElement('div');
+  tip.className = 'how-tip';
+  tip.textContent = 'Using a language that is not listed at all? Add it with "Add a language from a folder…" below. Each language is a folder with a language.json file.';
+  list.appendChild(tip);
+  $('#how-modal').hidden = false;
+}
+const closeHowTo = () => { $('#how-modal').hidden = true; };
+$('#lang-howto').addEventListener('click', () => { $('#lang-modal').hidden = true; showHowTo(); });
+$('#tool-howto').addEventListener('click', () => { $('#tool-modal').hidden = true; $('#lang-modal').hidden = true; showHowTo(); });
+$('#how-close').addEventListener('click', closeHowTo);
+$('#how-modal').addEventListener('click', (e) => { if (e.target.id === 'how-modal') closeHowTo(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#how-modal').hidden) closeHowTo(); });
+$('#how-own').addEventListener('click', async () => {
+  const r = await api.installLanguage();
+  if (!r) return;
+  closeHowTo();
+  await refreshLanguages();
+  showLanguages(r.error || `Installed ${r.name}.`);
+});
 
 // ---------- Bottom panel: Output / Terminal ----------
 let term = null;
@@ -1199,9 +1287,9 @@ const TUTORIAL = [
     <li>Good for things like <code>npm install</code>, <code>git</code>, or programs that need a lot of typing.</li></ul>` },
   { title: 'Languages', body: `<ul>
     <li>Open <b>⚙ Settings → Languages…</b> to see which languages are ready to run.</li>
-    <li>Missing one? Use the <b>one-click installer</b>. You can pick specific languages or choose all of them. Python, Java, Rust, Go and C/C++ are included.</li>
+    <li>Missing one? Use the <b>one-click installer</b>. You can pick specific languages or choose all of them. Python, JavaScript/TypeScript, Java, C/C++, C#, Rust, Go, Kotlin, PHP and Ruby are included.</li>
     <li>Everything installs inside BZ Code, so nothing else on your computer changes.</li>
-    <li>More languages are built in, but need their own tools installed: C#, Ruby, PHP, Kotlin, Swift, Shell, Batch and PowerShell. <b>HTML</b> files open in your web browser when you press Run. CSS, JSON, XML, YAML, Markdown, SQL and text files are for editing only.</li></ul>` },
+    <li>Swift, Shell, Batch and PowerShell are built in too, but need their own tools installed. <b>HTML</b> files open in your web browser when you press Run. CSS, JSON, XML, YAML, Markdown, SQL and text files are for editing only.</li></ul>` },
   { title: 'Code suggestions', body: `<ul>
     <li>Turn it on under <b>⚙ Settings → Code suggestions</b>. It starts off.</li>
     <li>It learns from the current file and the other code in your open folder, then suggests names as you type. Picking a function fills in its arguments, and <kbd>Tab</kbd> jumps between them.</li>
