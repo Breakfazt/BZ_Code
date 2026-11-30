@@ -12,16 +12,33 @@ This is the quickest way to get BZ Code. You don't need Node.js or anything else
 4. Move the extracted `BZ Code-win32-x64` folder somewhere permanent, like your Documents or Desktop.
 5. Open the folder and double-click **BZ Code.exe**.
 
-Keep the whole folder together. The `.exe` doesn't work on its own, so if you want a shortcut, right-click `BZ Code.exe` and choose **Send to > Desktop (create shortcut)** instead of moving the file.
+**Keep the whole folder together.** `BZ Code.exe` is only a launcher and needs the files next to it (`resources`, the `.dll` files, `locales` and so on). If you drag the exe out on its own, it won't open. To get a shortcut, right-click `BZ Code.exe` and choose **Show more options > Send to > Desktop (create shortcut)**. You can pin it to the taskbar from there too.
 
-## If Windows shows a warning
+## If Windows says it's unsafe
 
-BZ Code isn't signed with a paid certificate, so Windows may say **"Windows protected your PC"**.
+BZ Code isn't signed with a paid code-signing certificate, so Windows flags it the first time, like any new unsigned app. This is expected.
 
-1. Click **More info**.
+**"Windows protected your PC" (SmartScreen):**
+
+1. Click **More info**. It's a small link and easy to miss.
 2. Click **Run anyway**.
 
-You only need to do this the first time. Some antivirus programs may also check the app on first launch. That's normal for new, unsigned apps. Only download releases from this repo's own Releases page.
+You only need to do this once per copy.
+
+**Your browser blocks or warns about the download** (Chrome or Edge says it "isn't commonly downloaded"):
+
+1. In the downloads list, click the **...** next to the file and choose **Keep**. Edge may need **Keep anyway**.
+2. Then extract the zip.
+
+**There's no "Run anyway" button, or the files seem blocked:**
+
+1. Right-click the **zip file** before extracting it and choose **Properties**.
+2. At the bottom, tick **Unblock** and click OK.
+3. Extract it again.
+
+Windows tags downloaded zips, and everything extracted from them inherits the tag, so unblocking the zip first fixes it.
+
+**Your antivirus quarantines it** (Defender, Norton, etc.): restore it from the quarantine list and add the BZ Code folder as an exclusion. Only download releases from this repo's own Releases page.
 
 ## First launch
 
@@ -50,6 +67,8 @@ If you also want to remove its saved settings and downloaded languages, delete B
 
 ## Problems?
 
-- **The window opens and closes right away:** make sure you extracted the whole zip and are running the `.exe` from inside the extracted folder.
+- **It won't open unless it's in its folder:** that's normal. Keep the whole `BZ Code-win32-x64` folder together and use a shortcut to the exe (see Install above).
+- **The window opens and closes right away:** make sure you extracted the whole zip (not run it from inside the zip) and are running the `.exe` from inside the extracted folder.
+- **Windows says it's unsafe:** see "If Windows says it's unsafe" above.
 - **"Python / Java / gcc not found" when you run code:** open **Settings > Languages...** and install that toolchain.
 - **Prefer running from source?** See the [README](README.md).
