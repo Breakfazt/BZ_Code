@@ -81,6 +81,49 @@ require(['vs/editor/editor.main'], (m) => {
 
 function setStatus(msg) { $('#status').textContent = msg; }
 
+// ---------- Language badges (the little tag in front of each file name) ----------
+// Original flat badges: a colored tile with the language's short name. Colors stay the same whatever theme is chosen.
+const BADGES = {
+  py: ['Py', '#3b7bbf', '#fff', 'Python'], pyw: ['Py', '#3b7bbf', '#fff', 'Python'],
+  js: ['JS', '#f2d024', '#222', 'JavaScript'], mjs: ['JS', '#f2d024', '#222', 'JavaScript'], cjs: ['JS', '#f2d024', '#222', 'JavaScript'],
+  jsx: ['JSX', '#f2d024', '#222', 'JavaScript (React)'],
+  ts: ['TS', '#3178c6', '#fff', 'TypeScript'], tsx: ['TSX', '#3178c6', '#fff', 'TypeScript (React)'],
+  java: ['Ja', '#e07b1a', '#fff', 'Java'],
+  c: ['C', '#5a67b5', '#fff', 'C'], h: ['H', '#7a5fb8', '#fff', 'C/C++ header'],
+  cpp: ['C++', '#1f6fb5', '#fff', 'C++'], cc: ['C++', '#1f6fb5', '#fff', 'C++'], cxx: ['C++', '#1f6fb5', '#fff', 'C++'],
+  hpp: ['H++', '#1f6fb5', '#fff', 'C++ header'],
+  cs: ['C#', '#68217a', '#fff', 'C#'],
+  go: ['Go', '#1fb0d3', '#fff', 'Go'],
+  rs: ['Rs', '#b7410e', '#fff', 'Rust'],
+  rb: ['Rb', '#cc342d', '#fff', 'Ruby'], php: ['PHP', '#777bb4', '#fff', 'PHP'],
+  kt: ['Kt', '#7f52ff', '#fff', 'Kotlin'], swift: ['Sw', '#f0683a', '#fff', 'Swift'],
+  html: ['<>', '#e34f26', '#fff', 'HTML'], htm: ['<>', '#e34f26', '#fff', 'HTML'],
+  css: ['CSS', '#2f55d4', '#fff', 'CSS'],
+  json: ['{}', '#8f8f8f', '#fff', 'JSON'], xml: ['XML', '#e8890c', '#fff', 'XML'],
+  yml: ['YML', '#c33', '#fff', 'YAML'], yaml: ['YML', '#c33', '#fff', 'YAML'],
+  md: ['MD', '#5f7d8c', '#fff', 'Markdown'], txt: ['TXT', '#7a7a7a', '#fff', 'Text'],
+  sql: ['SQL', '#d98a00', '#fff', 'SQL'],
+  sh: ['SH', '#3f9e4a', '#fff', 'Shell'], bat: ['BAT', '#3f9e4a', '#fff', 'Batch'], ps1: ['PS', '#2f6fb0', '#fff', 'PowerShell'],
+};
+
+function fileBadge(fileName) {
+  const dot = fileName.lastIndexOf('.');
+  const ext = dot > 0 ? fileName.slice(dot + 1).toLowerCase() : '';
+  let b = BADGES[ext];
+  if (!b) {
+    const lang = typeof langForPath === 'function' ? langForPath(fileName) : null; // languages added as plugins
+    if (lang) b = [lang.name.slice(0, 2), '#7a6aa8', '#fff', lang.name];
+    else b = [ext ? ext.slice(0, 3).toUpperCase() : '·', '#6b6b78', '#fff', ext ? ext + ' file' : 'File'];
+  }
+  const el = document.createElement('span');
+  el.className = 'ficon' + (b[0].length > 2 ? ' wide' : '');
+  el.textContent = b[0];
+  el.style.background = b[1];
+  el.style.color = b[2];
+  el.title = b[3];
+  return el;
+}
+
 // ---------- File tree ----------
 let selectedDir = null;          // where "new file" / "new folder" will create things
 const expanded = new Set();      // folders the user has opened, kept across refreshes
@@ -98,7 +141,8 @@ async function renderDir(dir, container, depth) {
     row.className = 'row';
     row.style.paddingLeft = 8 + depth * 14 + 'px';
     row.dataset.path = it.path;
-    row.textContent = (it.isDir ? '▸ ' : '   ') + it.name;
+    if (it.isDir) row.textContent = '▸ ' + it.name;
+    else row.append(fileBadge(it.name), it.name);
     container.appendChild(row);
     if (it.isDir) {
       const kids = document.createElement('div');
@@ -199,7 +243,7 @@ function renderTabs() {
     const tab = document.createElement('div');
     tab.className = 'tab' + (p === active ? ' active' : '');
     const name = document.createElement('span');
-    name.textContent = baseName(p);
+    name.append(fileBadge(baseName(p)), baseName(p));
     const mark = document.createElement('span');
     mark.className = f.dirty ? 'dirty' : 'x';
     mark.textContent = f.dirty ? '●' : '×';
@@ -1134,7 +1178,7 @@ function registerCompletion() {
 const TUTORIAL = [
   { title: 'Open a folder', body: `<ul>
     <li>Click <b>Open Folder</b> and pick the folder your project lives in. Its files appear in the panel on the left.</li>
-    <li>Click a file to open it in a tab. Click a folder to open or close it.</li>
+    <li>Click a file to open it in a tab. Click a folder to open or close it. The small colored tag in front of a file name shows its language (hover over it to see the name).</li>
     <li><b>📄+</b> makes a new file and <b>📁+</b> a new folder inside the selected folder. <b>⟳</b> refreshes the list after you change things in Explorer.</li>
     <li>When you close and reopen BZ Code, your folder and open files come back.</li></ul>` },
   { title: 'Write and save code', body: `<ul>
@@ -1156,15 +1200,20 @@ const TUTORIAL = [
   { title: 'Languages', body: `<ul>
     <li>Open <b>⚙ Settings → Languages…</b> to see which languages are ready to run.</li>
     <li>Missing one? Use the <b>one-click installer</b>. You can pick specific languages or choose all of them. Python, Java, Rust, Go and C/C++ are included.</li>
-    <li>Everything installs inside BZ Code, so nothing else on your computer changes.</li></ul>` },
+    <li>Everything installs inside BZ Code, so nothing else on your computer changes.</li>
+    <li>More languages are built in, but need their own tools installed: C#, Ruby, PHP, Kotlin, Swift, Shell, Batch and PowerShell. <b>HTML</b> files open in your web browser when you press Run. CSS, JSON, XML, YAML, Markdown, SQL and text files are for editing only.</li></ul>` },
   { title: 'Code suggestions', body: `<ul>
     <li>Turn it on under <b>⚙ Settings → Code suggestions</b>. It starts off.</li>
     <li>It learns from the current file and the other code in your open folder, then suggests names as you type. Picking a function fills in its arguments, and <kbd>Tab</kbd> jumps between them.</li>
     <li>Type <code>self.</code> or an object name and a dot to see its methods. Short words like <code>for</code> or <code>def</code> offer ready-made templates.</li>
     <li><kbd>Ctrl</kbd>+<kbd>Space</kbd> opens suggestions manually. Everything stays on your computer.</li></ul>` },
+  { title: 'Change the colors', body: `<ul>
+    <li>Open <b>⚙ Settings → Colors…</b> to restyle the whole app. It starts out purple and white.</li>
+    <li>Pick a <b>Main color</b> (backgrounds, buttons, accents) and a <b>Secondary color</b> (highlights, titles, the cursor). Click one, then choose a new color.</li>
+    <li>Use the <b>Palette</b> tab for quick presets, the <b>Color wheel</b> tab to drag to any shade (with a brightness slider), or the <b>Hex code</b> tab to type an exact code like <code>#ff8800</code>.</li>
+    <li>Changes show instantly in the editor, terminal and menus, and are remembered next time. <b>Reset to original colors</b> brings back purple and white.</li></ul>` },
   { title: 'Settings and shortcuts', body: `<ul>
     <li><b>⚙ Settings</b> lets you hide the file list or the bottom panel for more room, or hide both at once.</li>
-    <li><b>⚙ Settings → Colors…</b> changes the look of the whole app. Pick a main and secondary color from a palette, a color wheel or a hex code, and use <b>Reset</b> to go back to purple and white.</li>
     <li><kbd>Ctrl</kbd>+<kbd>B</kbd> shows or hides the file list. <kbd>Ctrl</kbd>+<kbd>J</kbd> shows or hides the bottom panel.</li>
     <li><kbd>Ctrl</kbd>+<kbd>S</kbd> saves and <kbd>F5</kbd> runs.</li>
     <li>You can reopen this tour any time from <b>⚙ Settings → Tutorial…</b>. Happy coding!</li></ul>` },
@@ -1513,3 +1562,11 @@ function closeColors() { $('#colors-modal').hidden = true; if (editor) editor.fo
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#colors-modal').hidden) closeColors(); });
   $('#mi-colors').addEventListener('click', () => { closeViewMenu(); showColors(); });
 })();
+
+// ---------- Desktop shortcut ----------
+api.onNotice((msg) => setStatus(msg));
+$('#mi-shortcut').addEventListener('click', async () => {
+  closeViewMenu();
+  const r = await api.makeShortcut();
+  setStatus(r.message);
+});
