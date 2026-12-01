@@ -37,7 +37,45 @@ function createWindow() {
   });
   win.setMenuBarVisibility(false);
   win.loadFile(path.join(__dirname, 'renderer', 'index.html'));
+
+  // Closing asks the page whether any file has unsaved changes first. If the page never answers
+  // (for example it crashed), the window still closes after a few seconds so you are never stuck.
+  win.on('close', (e) => {
+    if (forceClose || win.webContents.isLoading() || win.webContents.isCrashed()) return;
+    e.preventDefault();
+    send('app:closing');
+    clearTimeout(closeTimer);
+    closeTimer = setTimeout(() => { if (!askingUnsaved) closeNow(); }, 4000);
+  });
 }
+
+let forceClose = false;
+let closeTimer = null;
+let askingUnsaved = false;
+function closeNow() {
+  clearTimeout(closeTimer);
+  forceClose = true;
+  if (win && !win.isDestroyed()) win.close();
+}
+ipcMain.on('app:closeNow', closeNow);
+ipcMain.handle('app:askUnsaved', async (_e, names) => {
+  const all = Array.isArray(names) ? names.filter((n) => typeof n === 'string') : [];
+  const list = all.slice(0, 8);
+  askingUnsaved = true;
+  try {
+    const r = await dialog.showMessageBox(win, {
+      type: 'warning',
+      buttons: ['Save all and close', "Don't save", 'Cancel'],
+      defaultId: 0,
+      cancelId: 2,
+      message: 'You have unsaved changes.',
+      detail: list.join('\n') + (all.length > list.length ? `\n...and ${all.length - list.length} more` : ''),
+    });
+    return ['save', 'discard', 'cancel'][r.response] || 'cancel';
+  } finally {
+    askingUnsaved = false;
+  }
+});
 
 function send(channel, payload) {
   if (win && !win.isDestroyed()) win.webContents.send(channel, payload);
@@ -193,6 +231,90 @@ ipcMain.handle('session:save', async (_e, data) => {
 // "wx" / non-recursive mkdir: fail if the name already exists instead of overwriting it.
 ipcMain.handle('fs:createFile', (_e, file) => fs.writeFile(file, '', { flag: 'wx' }));
 ipcMain.handle('fs:createFolder', (_e, dir) => fs.mkdir(dir));
+
+// Rename keeps the item in the same folder and never overwrites something that already exists.
+ipcMain.handle('fs:rename', async (_e, file, newName) => {
+  if (typeof file !== 'string' || typeof newName !== 'string') throw new Error('Bad request');
+  const name = newName.trim();
+  if (!name || /[\\/:*?\"<>|]/.test(name) || name === '.' || name === '..') throw new Error('Use a plain name without slashes or special characters.');
+  const dest = path.join(path.dirname(file), name);
+  if (dest === file) return dest;
+  let taken = true;
+  try { await fs.access(dest); } catch { taken = false; }
+  if (taken) throw new Error(`"${name}" already exists.`);
+  await fs.rename(file, dest);
+  return dest;
+});
+
+// Move an item into another folder (drag and drop). Never overwrites, never moves a folder into itself.
+ipcMain.handle('fs:move', async (_e, file, destDir) => {
+  if (typeof file !== 'string' || typeof destDir !== 'string') throw new Error('Bad request');
+  const norm = (x) => path.resolve(x).toLowerCase();
+  const src = norm(file), dst = norm(destDir);
+  if (dst === src || dst.startsWith(src + path.sep)) throw new Error("A folder can't be moved into itself.");
+  if (norm(path.dirname(file)) === dst) return file; // already there
+  const st = await fs.stat(destDir);
+  if (!st.isDirectory()) throw new Error('That is not a folder.');
+  const dest = path.join(destDir, path.basename(file));
+  let taken = true;
+  try { await fs.access(dest); } catch { taken = false; }
+  if (taken) throw new Error(`"${path.basename(file)}" already exists in that folder.`);
+  try {
+    await fs.rename(file, dest);
+  } catch (e) {
+    if (e.code !== 'EXDEV') throw e; // different drive: copy, then remove the original
+    await fs.cp(file, dest, { recursive: true });
+    await fs.rm(file, { recursive: true, force: true });
+  }
+  return dest;
+});
+
+// Delete goes to the Recycle Bin / Trash, so it can be undone from there.
+ipcMain.handle('fs:delete', async (_e, file) => {
+  if (typeof file !== 'string' || path.dirname(file) === file) throw new Error('Refusing to delete that.');
+  await shell.trashItem(file);
+});
+ipcMain.handle('fs:reveal', (_e, file) => { if (typeof file === 'string') shell.showItemInFolder(file); });
+
+// ---------- Search across the open folder ----------
+ipcMain.handle('search:files', async (_e, root, query, caseSensitive) => {
+  const results = [];
+  let truncated = false;
+  let scanned = 0;
+  if (typeof root !== 'string' || typeof query !== 'string' || !query) return { results, truncated, scanned };
+  const needle = caseSensitive ? query : query.toLowerCase();
+  const MAX_RESULTS = 500, MAX_FILES = 3000, MAX_BYTES = 1024 * 1024;
+  const queue = [root];
+  outer: while (queue.length) {
+    const dir = queue.shift();
+    let ents;
+    try { ents = await fs.readdir(dir, { withFileTypes: true }); } catch { continue; }
+    ents.sort((a, b) => a.name.localeCompare(b.name));
+    for (const e of ents) {
+      if (e.isSymbolicLink()) continue;
+      const p = path.join(dir, e.name);
+      if (e.isDirectory()) { if (!SKIP_DIRS.has(e.name)) queue.push(p); continue; }
+      if (!e.isFile()) continue;
+      if (++scanned > MAX_FILES) { truncated = true; break outer; }
+      let text;
+      try {
+        const st = await fs.stat(p);
+        if (st.size > MAX_BYTES) continue;
+        text = await fs.readFile(p, 'utf8');
+      } catch { continue; }
+      if (text.slice(0, 4096).includes('\0')) continue; // binary file
+      const lines = text.split(/\r?\n/);
+      for (let i = 0; i < lines.length; i++) {
+        const hay = caseSensitive ? lines[i] : lines[i].toLowerCase();
+        const col = hay.indexOf(needle);
+        if (col < 0) continue;
+        results.push({ path: p, line: i + 1, col: col + 1, len: query.length, text: lines[i].trim().slice(0, 200) });
+        if (results.length >= MAX_RESULTS) { truncated = true; break outer; }
+      }
+    }
+  }
+  return { results, truncated, scanned };
+});
 
 // ---------- Languages (plugins) ----------
 const extOf = (file) => path.extname(file).toLowerCase();
