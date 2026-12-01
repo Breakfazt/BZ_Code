@@ -12,6 +12,11 @@ const baseName = (p) => p.split(/[\\/]/).pop();
 let colors = { main: ColorTools.DEFAULTS.main, secondary: ColorTools.DEFAULTS.secondary };
 let palette = ColorTools.derive(colors.main, colors.secondary);
 
+// Editor view settings (remembered between launches)
+let fontSize = 14;
+let wordWrap = false;
+let autoSave = false;
+
 function monacoThemeData() {
   const mp = palette.monaco;
   return {
@@ -58,7 +63,8 @@ require(['vs/editor/editor.main'], (m) => {
   editor = monaco.editor.create($('#editor'), {
     theme: 'purple-night',
     automaticLayout: true,
-    fontSize: 14,
+    fontSize,
+    wordWrap: wordWrap ? 'on' : 'off',
     minimap: { enabled: false },
     model: null,
     // Code suggestions start OFF (see the Settings menu). These are Monaco's own switches.
@@ -70,6 +76,12 @@ require(['vs/editor/editor.main'], (m) => {
   });
   editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, saveActive);
   editor.addCommand(monaco.KeyCode.F5, runActive);
+  editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyMod.Shift | monaco.KeyCode.KeyF, showSearch);
+  editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Equal, () => setFontSize(fontSize + 1));
+  editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.NumpadAdd, () => setFontSize(fontSize + 1));
+  editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Minus, () => setFontSize(fontSize - 1));
+  editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.NumpadSubtract, () => setFontSize(fontSize - 1));
+  editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Digit0, () => setFontSize(14));
   // Ctrl+Space (manual suggestions) only works while Code suggestions is on.
   editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Space, () => {
     if (completionOn) editor.trigger('keyboard', 'editor.action.triggerSuggest', {});
@@ -141,6 +153,8 @@ async function renderDir(dir, container, depth) {
     row.className = 'row';
     row.style.paddingLeft = 8 + depth * 14 + 'px';
     row.dataset.path = it.path;
+    row.dataset.dir = it.isDir ? '1' : '';
+    row.draggable = true;
     if (it.isDir) row.textContent = '▸ ' + it.name;
     else row.append(fileBadge(it.name), it.name);
     container.appendChild(row);
@@ -186,15 +200,18 @@ let restoring = false;
 let tutorialSeen = false;
 let persistTimer = null;
 
+// Everything remembered between launches.
+function sessionData() {
+  return {
+    rootDir, active, files: [...openFiles.keys()], sidebarHidden, panelHidden, completion: completionOn,
+    tutorialSeen, colors, fontSize, wordWrap, autoSave,
+  };
+}
 // Saves the folder, open tabs and active file shortly after any change.
 function persist() {
   if (restoring) return;
   clearTimeout(persistTimer);
-  persistTimer = setTimeout(() => {
-    api.saveSession({
-      rootDir, active, files: [...openFiles.keys()], sidebarHidden, panelHidden, completion: completionOn, tutorialSeen, colors,
-    }).catch(() => {});
-  }, 300);
+  persistTimer = setTimeout(() => { api.saveSession(sessionData()).catch(() => {}); }, 300);
 }
 
 async function restoreSession() {
@@ -212,6 +229,10 @@ async function restoreSession() {
     if (typeof s.sidebarHidden === 'boolean') setSidebarHidden(s.sidebarHidden);
     if (typeof s.panelHidden === 'boolean') setPanelHidden(s.panelHidden);
     if (typeof s.completion === 'boolean') setCompletion(s.completion);
+    if (Number.isFinite(s.fontSize)) fontSize = Math.max(8, Math.min(40, Math.round(s.fontSize)));
+    if (typeof s.wordWrap === 'boolean') wordWrap = s.wordWrap;
+    if (typeof s.autoSave === 'boolean') autoSave = s.autoSave;
+    applyView();
 
     if (typeof s.rootDir === 'string') {
       try {
@@ -273,19 +294,29 @@ async function openFile(p) {
   catch (e) { return setStatus('Could not open ' + baseName(p) + ': ' + e.message); }
   const model = monaco.editor.createModel(text, undefined, monaco.Uri.file(p));
   applyLanguage(model, p);
-  const entry = { model, savedVer: model.getAlternativeVersionId(), dirty: false };
+  openFiles.set(p, makeEntry(model, p));
+  activate(p);
+}
+
+// One open file: its editor model, whether it has unsaved changes, and the auto-save timer.
+function makeEntry(model, p) {
+  const entry = { model, savedVer: model.getAlternativeVersionId(), dirty: false, timer: null };
   model.onDidChangeContent(() => {
     const dirty = model.getAlternativeVersionId() !== entry.savedVer;
     if (dirty !== entry.dirty) { entry.dirty = dirty; renderTabs(); }
+    if (autoSave && dirty) {
+      clearTimeout(entry.timer);
+      entry.timer = setTimeout(() => { saveFile(p).catch(() => {}); }, 1000);
+    }
   });
-  openFiles.set(p, entry);
-  activate(p);
+  return entry;
 }
 
 function closeFile(p) {
   const f = openFiles.get(p);
   if (f.dirty && !confirm(baseName(p) + ' has unsaved changes. Close anyway?')) return;
   clearRunErrors(p);
+  clearTimeout(f.timer);
   f.model.dispose();
   openFiles.delete(p);
   if (active === p) {
@@ -297,15 +328,26 @@ function closeFile(p) {
   renderTabs();
 }
 
+async function saveFile(p) {
+  const f = openFiles.get(p);
+  if (!f || f.model.isDisposed()) return;
+  clearTimeout(f.timer);
+  const ver = f.model.getAlternativeVersionId();
+  await api.writeFile(p, f.model.getValue());
+  f.savedVer = ver;
+  f.dirty = f.model.getAlternativeVersionId() !== ver; // typed more while it was saving?
+  renderTabs();
+  updateIndexFor(p); // keep suggestions in step with what you just wrote
+}
+
 async function saveActive() {
   if (!active) return;
-  const f = openFiles.get(active);
-  await api.writeFile(active, f.model.getValue());
-  f.savedVer = f.model.getAlternativeVersionId();
-  f.dirty = false;
-  renderTabs();
+  await saveFile(active);
   setStatus('Saved ' + baseName(active));
-  updateIndexFor(active); // keep suggestions in step with what you just wrote
+}
+
+async function saveAll() {
+  for (const [p, f] of [...openFiles]) if (f.dirty) await saveFile(p);
 }
 
 // ---------- New file ----------
@@ -761,7 +803,7 @@ async function openTerminal() {
     }
     term = new Term({
       fontFamily: 'Consolas, "Courier New", monospace',
-      fontSize: 14,
+      fontSize,
       cursorBlink: true,
       theme: { ...palette.term },
     });
@@ -1268,11 +1310,15 @@ const TUTORIAL = [
     <li>Click <b>Open Folder</b> and pick the folder your project lives in. Its files appear in the panel on the left.</li>
     <li>Click a file to open it in a tab. Click a folder to open or close it. The small colored tag in front of a file name shows its language (hover over it to see the name).</li>
     <li><b>📄+</b> makes a new file and <b>📁+</b> a new folder inside the selected folder. <b>⟳</b> refreshes the list after you change things in Explorer.</li>
+    <li><b>Right-click</b> a file or folder to rename it, delete it (it goes to the Recycle Bin) or show it in File Explorer.</li>
+    <li><b>Drag</b> a file or folder onto another folder to move it there. Drop it in the empty space to move it to the top level.</li>
+    <li>Click <b>🔍</b> or press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd> to search every file in the folder. Click a result to jump to it.</li>
     <li>When you close and reopen BZ Code, your folder and open files come back.</li></ul>` },
   { title: 'Write and save code', body: `<ul>
     <li>Type in the editor. Press <kbd>Ctrl</kbd>+<kbd>S</kbd> to save. A dot on a tab means it has unsaved changes.</li>
-    <li>Click the <b>×</b> on a tab to close it.</li>
-    <li>Colors and the language are picked from the file ending, like <code>.py</code> or <code>.java</code>.</li></ul>` },
+    <li>Click the <b>×</b> on a tab to close it. Closing the whole window asks first if anything is unsaved.</li>
+    <li>Colors and the language are picked from the file ending, like <code>.py</code> or <code>.java</code>.</li>
+    <li>Want it to save for you? Turn on <b>⚙ Settings → Auto save</b>. <b>Word wrap</b> is there too, and <kbd>Ctrl</kbd>+<kbd>+</kbd> / <kbd>Ctrl</kbd>+<kbd>-</kbd> (or <kbd>Ctrl</kbd> and the mouse wheel) changes the text size.</li></ul>` },
   { title: 'Run your program', body: `<ul>
     <li>Press <b>▶ Run</b> or <kbd>F5</kbd>. The file is saved and run, and the result shows in the <b>Output</b> tab at the bottom.</li>
     <li>If your program asks for input (like Python's <code>input()</code>), click the Output panel, type your answer and press <kbd>Enter</kbd>.</li>
@@ -1346,6 +1392,8 @@ const SHORTCUTS = [
     ['Run the file', 'F5'],
     ['Show / hide the file list', 'Ctrl+B'],
     ['Show / hide the bottom panel', 'Ctrl+J'],
+    ['Find in all files', 'Ctrl+Shift+F'],
+    ['Bigger / smaller / normal text', 'Ctrl++ / Ctrl+- / Ctrl+0'],
     ['Open suggestions (when Code suggestions is on)', 'Ctrl+Space'],
     ['Close a menu or window', 'Esc'],
     ['Create the new file or folder you named', 'Enter'],
@@ -1443,6 +1491,8 @@ function updateToggleButton() {
   $('#mi-sidebar .chk').textContent = sidebarHidden ? '' : '✓';
   $('#mi-panel .chk').textContent = panelHidden ? '' : '✓';
   $('#mi-complete .chk').textContent = completionOn ? '✓' : '';
+  $('#mi-autosave .chk').textContent = autoSave ? '✓' : '';
+  $('#mi-wrap .chk').textContent = wordWrap ? '✓' : '';
   $('#mi-all-label').textContent = sidebarHidden && panelHidden ? 'Show both' : 'Hide both';
 }
 function toggleFocus() {
@@ -1450,6 +1500,339 @@ function toggleFocus() {
   setSidebarHidden(hide);
   setPanelHidden(hide);
 }
+
+// ---------- Text size, word wrap and auto save ----------
+function applyView() {
+  if (editor) editor.updateOptions({ fontSize, wordWrap: wordWrap ? 'on' : 'off' });
+  if (term) { term.options.fontSize = fontSize; fitTerminal(); }
+  updateToggleButton();
+}
+function setFontSize(n) {
+  fontSize = Math.max(8, Math.min(40, Math.round(n)));
+  applyView();
+  setStatus('Text size ' + fontSize);
+  persist();
+}
+function setAutoSave(v) {
+  autoSave = v;
+  updateToggleButton();
+  setStatus(v ? 'Auto save on' : 'Auto save off');
+  persist();
+  if (v) saveAll().catch(() => {});
+}
+
+// ---------- Rename / delete / reveal (right-click on the file list) ----------
+const cleanErr = (e) => String((e && e.message) || e).replace(/^Error invoking remote method '[^']*': (Error: )?/, '');
+const under = (x, base) => !!x && (x === base || x.startsWith(base + '\\') || x.startsWith(base + '/'));
+
+const ctx = $('#ctx-menu');
+function closeCtx() { ctx.hidden = true; }
+function showCtx(x, y, items) {
+  ctx.replaceChildren();
+  for (const it of items) {
+    if (it === '-') { const d = document.createElement('div'); d.className = 'menu-sep'; ctx.appendChild(d); continue; }
+    const b = document.createElement('button');
+    b.className = 'menu-item';
+    b.textContent = it.label;
+    b.addEventListener('click', () => { closeCtx(); it.run(); });
+    ctx.appendChild(b);
+  }
+  ctx.hidden = false;
+  ctx.style.left = Math.max(4, Math.min(x, window.innerWidth - ctx.offsetWidth - 4)) + 'px';
+  ctx.style.top = Math.max(4, Math.min(y, window.innerHeight - ctx.offsetHeight - 4)) + 'px';
+}
+document.addEventListener('mousedown', (e) => { if (!e.target.closest('#ctx-menu')) closeCtx(); }, true);
+window.addEventListener('blur', closeCtx);
+
+$('#tree').addEventListener('contextmenu', (e) => {
+  e.preventDefault();
+  if (!rootDir) return;
+  const row = e.target.closest('.row');
+  if (!row) {
+    selectedDir = rootDir;
+    return showCtx(e.clientX, e.clientY, [
+      { label: 'New file', run: () => startNew('file') },
+      { label: 'New folder', run: () => startNew('folder') },
+    ]);
+  }
+  const p = row.dataset.path;
+  const isDir = row.dataset.dir === '1';
+  const items = isDir
+    ? [
+        { label: 'New file here', run: () => { selectedDir = p; startNew('file'); } },
+        { label: 'New folder here', run: () => { selectedDir = p; startNew('folder'); } },
+        '-',
+      ]
+    : [{ label: 'Open', run: () => openFile(p) }, '-'];
+  items.push(
+    { label: 'Rename…', run: () => renameItem(p, isDir) },
+    { label: 'Delete', run: () => deleteItem(p, isDir) },
+    '-',
+    { label: 'Show in File Explorer', run: () => api.revealFile(p) }
+  );
+  showCtx(e.clientX, e.clientY, items);
+});
+
+// ---------- Drag and drop: move files and folders inside the open folder ----------
+let dragPath = null;
+const tree = $('#tree');
+const clearDrop = () => tree.querySelectorAll('.drop-target').forEach((x) => x.classList.remove('drop-target'));
+
+// Where a drop would land: the folder under the pointer, otherwise the project root.
+function dropTarget(e) {
+  const row = e.target.closest && e.target.closest('.row');
+  if (row && row.dataset.dir === '1') return { dir: row.dataset.path, el: row };
+  if (row) return { dir: parentOf(row.dataset.path), el: null };     // dropped on a file: its own folder
+  return { dir: rootDir, el: tree };
+}
+function canDrop(dir) {
+  return !!dragPath && !!dir && !under(dir, dragPath) && parentOf(dragPath) !== dir;
+}
+
+tree.addEventListener('dragstart', (e) => {
+  const row = e.target.closest && e.target.closest('.row');
+  if (!row) return;
+  dragPath = row.dataset.path;
+  e.dataTransfer.effectAllowed = 'move';
+  e.dataTransfer.setData('text/plain', dragPath);
+});
+tree.addEventListener('dragover', (e) => {
+  if (!dragPath) return;
+  const t = dropTarget(e);
+  clearDrop();
+  if (!canDrop(t.dir)) return;
+  e.preventDefault();
+  e.dataTransfer.dropEffect = 'move';
+  if (t.el) t.el.classList.add('drop-target');
+});
+tree.addEventListener('dragleave', (e) => { if (!tree.contains(e.relatedTarget)) clearDrop(); });
+tree.addEventListener('dragend', () => { dragPath = null; clearDrop(); });
+tree.addEventListener('drop', async (e) => {
+  e.preventDefault();
+  clearDrop();
+  const src = dragPath;
+  const t = dropTarget(e);
+  const ok = !!src && !!rootDir && under(src, rootDir) && canDrop(t.dir);
+  dragPath = null;
+  if (!ok) return;
+  try {
+    const np = await api.moveFile(src, t.dir);
+    moveOpenFiles(src, np);
+    const remap = (x) => (under(x, src) ? np + x.slice(src.length) : x);
+    const exp = [...expanded].map(remap);
+    expanded.clear();
+    exp.forEach((x) => expanded.add(x));
+    if (t.dir !== rootDir) expanded.add(t.dir);      // show where it went
+    selectedDir = remap(selectedDir);
+    renderTabs();
+    await refreshTree();
+    setStatus(`Moved ${baseName(np)} into ${t.dir === rootDir ? baseName(rootDir) : baseName(t.dir)}`);
+  } catch (err) {
+    setStatus('Could not move: ' + cleanErr(err));
+  }
+});
+
+// A small name box (window.prompt does not exist in Electron).
+let nameResolve = null;
+function askName(title, initial, selectEnd, err) {
+  return new Promise((resolve) => {
+    nameResolve = resolve;
+    $('#name-title').textContent = title;
+    $('#name-err').textContent = err || '';
+    const inp = $('#name-input');
+    inp.value = initial;
+    $('#name-modal').hidden = false;
+    inp.focus();
+    inp.setSelectionRange(0, selectEnd == null ? initial.length : selectEnd);
+  });
+}
+function finishName(v) {
+  $('#name-modal').hidden = true;
+  const r = nameResolve;
+  nameResolve = null;
+  if (r) r(v);
+}
+$('#name-ok').addEventListener('click', () => finishName($('#name-input').value));
+$('#name-cancel').addEventListener('click', () => finishName(null));
+$('#name-input').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') finishName(e.target.value);
+  else if (e.key === 'Escape') finishName(null);
+});
+
+// After a rename: tabs that were open under the old path now point at the new one.
+function moveOpenFiles(oldP, newP) {
+  const entries = [...openFiles];
+  openFiles.clear();
+  let newActive = active;
+  for (const [p, f] of entries) {
+    if (!under(p, oldP)) { openFiles.set(p, f); continue; }
+    const np = newP + p.slice(oldP.length);
+    const text = f.model.getValue();
+    const wasDirty = f.dirty;
+    clearRunErrors(p);
+    clearTimeout(f.timer);
+    f.model.dispose();
+    const model = monaco.editor.createModel(text, undefined, monaco.Uri.file(np));
+    applyLanguage(model, np);
+    const entry = makeEntry(model, np);
+    if (wasDirty) { entry.savedVer = -1; entry.dirty = true; } // keep unsaved changes marked as unsaved
+    openFiles.set(np, entry);
+    if (active === p) newActive = np;
+  }
+  active = newActive;
+  if (active && openFiles.has(active)) editor.setModel(openFiles.get(active).model);
+}
+
+function closeOpenUnder(base) {
+  for (const [p, f] of [...openFiles]) {
+    if (!under(p, base)) continue;
+    clearRunErrors(p);
+    clearTimeout(f.timer);
+    f.model.dispose();
+    openFiles.delete(p);
+  }
+  if (active && !openFiles.has(active)) {
+    active = [...openFiles.keys()].pop() || null;
+    editor.setModel(active ? openFiles.get(active).model : null);
+  }
+  renderTabs();
+}
+
+async function renameItem(p, isDir) {
+  const oldName = baseName(p);
+  const dot = oldName.lastIndexOf('.');
+  let initial = oldName;
+  let err = '';
+  for (;;) {
+    const name = await askName(isDir ? 'Rename folder' : 'Rename file', initial, !isDir && dot > 0 ? dot : null, err);
+    if (name === null || name.trim() === oldName) return;
+    try {
+      const np = await api.renameFile(p, name);
+      moveOpenFiles(p, np);
+      const remap = (x) => (under(x, p) ? np + x.slice(p.length) : x);
+      const exp = [...expanded].map(remap);
+      expanded.clear();
+      exp.forEach((x) => expanded.add(x));
+      selectedDir = remap(selectedDir);
+      renderTabs();
+      await refreshTree();
+      setStatus(`Renamed to ${baseName(np)}`);
+      return;
+    } catch (e) {
+      err = cleanErr(e);
+      initial = name;
+    }
+  }
+}
+
+async function deleteItem(p, isDir) {
+  const name = baseName(p);
+  if (!confirm(`Move "${name}"${isDir ? ' and everything in it' : ''} to the Recycle Bin?`)) return;
+  try { await api.deleteFile(p); }
+  catch (e) { return setStatus('Could not delete: ' + cleanErr(e)); }
+  closeOpenUnder(p);
+  for (const x of [...expanded]) if (under(x, p)) expanded.delete(x);
+  if (under(selectedDir, p)) selectedDir = rootDir;
+  await refreshTree();
+  setStatus(`Moved "${name}" to the Recycle Bin`);
+}
+
+// ---------- Find in files ----------
+let searchSeq = 0;
+function showSearch() {
+  if (!rootDir) return setStatus('Open a folder first.');
+  const inp = $('#search-input');
+  if (editor) {
+    const sel = editor.getSelection();
+    const m = editor.getModel();
+    if (m && sel && !sel.isEmpty() && sel.startLineNumber === sel.endLineNumber) inp.value = m.getValueInRange(sel);
+  }
+  $('#search-modal').hidden = false;
+  inp.focus();
+  inp.select();
+}
+function closeSearch() { $('#search-modal').hidden = true; if (editor) editor.focus(); }
+
+async function openAt(m) {
+  closeSearch();
+  await openFile(m.path);
+  const f = openFiles.get(m.path);
+  if (!f || !editor) return;
+  editor.setSelection(new monaco.Range(m.line, m.col, m.line, m.col + m.len));
+  editor.revealLineInCenter(m.line);
+  editor.focus();
+}
+
+async function runSearch() {
+  const q = $('#search-input').value;
+  const box = $('#search-results');
+  const st = $('#search-status');
+  if (!q) { box.replaceChildren(); st.textContent = ''; return; }
+  if (!rootDir) { st.textContent = 'Open a folder first.'; return; }
+  const cs = $('#search-cs').checked;
+  const seq = ++searchSeq;
+  st.textContent = 'Searching…';
+  let r;
+  try { r = await api.searchFiles(rootDir, q, cs); }
+  catch { st.textContent = 'The search failed.'; return; }
+  if (seq !== searchSeq) return; // a newer search replaced this one
+  box.replaceChildren();
+  const byFile = new Map();
+  for (const m of r.results) {
+    if (!byFile.has(m.path)) byFile.set(m.path, []);
+    byFile.get(m.path).push(m);
+  }
+  for (const [p, list] of byFile) {
+    const h = document.createElement('div');
+    h.className = 'sr-file';
+    h.append(fileBadge(baseName(p)), `${p.slice(rootDir.length + 1)}  (${list.length})`);
+    box.appendChild(h);
+    for (const m of list) {
+      const row = document.createElement('div');
+      row.className = 'sr-line';
+      const n = document.createElement('span');
+      n.className = 'sr-n';
+      n.textContent = m.line;
+      const t = document.createElement('span');
+      t.className = 'sr-t';
+      const at = cs ? m.text.indexOf(q) : m.text.toLowerCase().indexOf(q.toLowerCase());
+      if (at >= 0) {
+        const mk = document.createElement('mark');
+        mk.textContent = m.text.slice(at, at + q.length);
+        t.append(m.text.slice(0, at), mk, m.text.slice(at + q.length));
+      } else t.textContent = m.text;
+      row.append(n, t);
+      row.addEventListener('click', () => openAt(m));
+      box.appendChild(row);
+    }
+  }
+  const total = r.results.length;
+  st.textContent = total
+    ? `${total} match${total === 1 ? '' : 'es'} in ${byFile.size} file${byFile.size === 1 ? '' : 's'}${r.truncated ? ' (stopped early, try a more specific search)' : ''}. Searches saved files.`
+    : 'No matches.';
+}
+$('#btn-search').addEventListener('click', showSearch);
+$('#search-go').addEventListener('click', runSearch);
+$('#search-close').addEventListener('click', closeSearch);
+$('#search-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') runSearch(); });
+$('#search-cs').addEventListener('change', runSearch);
+$('#search-modal').addEventListener('click', (e) => { if (e.target.id === 'search-modal') closeSearch(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#search-modal').hidden) closeSearch(); });
+
+// ---------- Closing the window with unsaved files ----------
+api.onClosing(async () => {
+  const dirty = [...openFiles].filter(([, f]) => f.dirty).map(([p]) => baseName(p));
+  if (dirty.length) {
+    const choice = await api.askUnsaved(dirty);
+    if (choice === 'cancel') return;
+    if (choice === 'save') {
+      try { await saveAll(); }
+      catch (e) { return setStatus('Could not save, so the window stays open: ' + cleanErr(e)); }
+    }
+  }
+  try { await api.saveSession(sessionData()); } catch { /* closing anyway */ }
+  api.closeNow();
+});
 
 // ---------- Buttons / shortcuts ----------
 // View menu: pick what to show. A check mark means "currently shown".
@@ -1460,6 +1843,11 @@ $('#mi-sidebar').addEventListener('click', () => { setSidebarHidden(!sidebarHidd
 $('#mi-panel').addEventListener('click', () => { setPanelHidden(!panelHidden); closeViewMenu(); });
 $('#mi-all').addEventListener('click', () => { toggleFocus(); closeViewMenu(); });
 $('#mi-complete').addEventListener('click', () => { setCompletion(!completionOn); closeViewMenu(); });
+$('#mi-autosave').addEventListener('click', () => { setAutoSave(!autoSave); closeViewMenu(); });
+$('#mi-wrap').addEventListener('click', () => { wordWrap = !wordWrap; applyView(); persist(); setStatus(wordWrap ? 'Word wrap on' : 'Word wrap off'); closeViewMenu(); });
+$('#mi-bigger').addEventListener('click', () => { setFontSize(fontSize + 1); closeViewMenu(); });
+$('#mi-smaller').addEventListener('click', () => { setFontSize(fontSize - 1); closeViewMenu(); });
+$('#mi-find').addEventListener('click', () => { closeViewMenu(); showSearch(); });
 // Capture phase, so clicking inside the editor or terminal (which swallow events) still closes it.
 document.addEventListener('mousedown', (e) => {
   if (!e.target.closest('#view-menu-wrap')) closeViewMenu();
@@ -1472,7 +1860,7 @@ $('#btn-stop').addEventListener('click', () => api.stop());
 $('#btn-clear').addEventListener('click', () => out.replaceChildren());
 window.addEventListener('keydown', (e) => {
   if (e.key === 'F5') { e.preventDefault(); runActive(); }
-  if (e.key === 'Escape') closeViewMenu();
+  if (e.key === 'Escape') { closeViewMenu(); closeCtx(); }
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); saveActive(); }
   // Ctrl+B / Ctrl+J mean something to a shell, so leave them alone while typing in the terminal.
   const inTerminal = e.target.closest && e.target.closest('#term');
@@ -1480,8 +1868,18 @@ window.addEventListener('keydown', (e) => {
     const k = e.key.toLowerCase();
     if (k === 'b') { e.preventDefault(); setSidebarHidden(!sidebarHidden); }
     if (k === 'j') { e.preventDefault(); setPanelHidden(!panelHidden); }
+    if (e.shiftKey && k === 'f') { e.preventDefault(); showSearch(); }
+    if (e.key === '=' || e.key === '+') { e.preventDefault(); setFontSize(fontSize + 1); }
+    if (e.key === '-' || e.key === '_') { e.preventDefault(); setFontSize(fontSize - 1); }
+    if (e.key === '0') { e.preventDefault(); setFontSize(14); }
   }
 });
+// Ctrl + mouse wheel over the editor changes the text size.
+$('#editor').addEventListener('wheel', (e) => {
+  if (!(e.ctrlKey || e.metaKey)) return;
+  e.preventDefault();
+  setFontSize(fontSize + (e.deltaY < 0 ? 1 : -1));
+}, { passive: false, capture: true });
 
 // ---------- Colors page (Settings > Colors...) ----------
 const CT = ColorTools;
