@@ -18,7 +18,14 @@
           <div class="menu-sep"></div>
           <button class="menu-item" id="mi-all"><span class="chk"></span><span id="mi-all-label">Hide both</span></button>
           <div class="menu-sep"></div>
+          <button class="menu-item" id="mi-find"><span class="chk"></span>Find in files…<span class="key">Ctrl+Shift+F</span></button>
+          <div class="menu-sep"></div>
           <button class="menu-item" id="mi-complete"><span class="chk"></span>Code suggestions</button>
+          <button class="menu-item" id="mi-autosave"><span class="chk"></span>Auto save</button>
+          <button class="menu-item" id="mi-wrap"><span class="chk"></span>Word wrap</button>
+          <button class="menu-item" id="mi-bigger"><span class="chk"></span>Bigger text<span class="key">Ctrl +</span></button>
+          <button class="menu-item" id="mi-smaller"><span class="chk"></span>Smaller text<span class="key">Ctrl -</span></button>
+          <div class="menu-sep"></div>
           <button class="menu-item" id="mi-langs"><span class="chk"></span>Languages…</button>
           <button class="menu-item" id="mi-colors"><span class="chk"></span>Colors…</button>
           <button class="menu-item" id="mi-shortcut"><span class="chk"></span>Create desktop shortcut</button>
@@ -38,6 +45,7 @@
         <div id="sidebar-head">
           <span id="folder-name">No folder open</span>
           <span id="sidebar-btns">
+            <button id="btn-search" title="Find in files (Ctrl+Shift+F)">🔍</button>
             <button id="btn-refresh" title="Refresh the file list">⟳</button>
             <button id="btn-new" title="New file in the selected folder">📄+</button>
             <button id="btn-new-folder" title="New folder in the selected folder">📁+</button>
@@ -73,6 +81,31 @@
           </div>
         </div>
       </div>
+    </div>
+  </div>
+
+  <div id="ctx-menu" hidden></div>
+
+  <div id="name-modal" hidden>
+    <div id="name-box">
+      <h3 id="name-title">Rename</h3>
+      <input id="name-input" spellcheck="false" />
+      <div id="name-err"></div>
+      <div class="tut-actions"><span class="spacer"></span><button id="name-cancel">Cancel</button><button id="name-ok" class="primary">OK</button></div>
+    </div>
+  </div>
+
+  <div id="search-modal" hidden>
+    <div id="search-box">
+      <h3>Find in files</h3>
+      <div id="search-row">
+        <input id="search-input" placeholder="Text to find, then Enter" spellcheck="false" />
+        <label id="search-case"><input type="checkbox" id="search-cs" /> Match case</label>
+        <button id="search-go" class="primary">Search</button>
+        <button id="search-close">Close</button>
+      </div>
+      <div id="search-status"></div>
+      <div id="search-results"></div>
     </div>
   </div>
 
