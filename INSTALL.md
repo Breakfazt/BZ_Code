@@ -7,7 +7,7 @@ This is the quickest way to get BZ Code. You don't need Node.js or anything else
 ## Install
 
 1. Open the **Releases** page of this repo (the **Releases** link on the right side of the repo page) and pick the newest release.
-2. Under **Assets**, download the zip (it's named like `BZ-Code-v1.4.0.zip`).
+2. Under **Assets**, download the zip (it's named like `BZ-Code-v1.7.0.zip`).
 3. Find the zip in your Downloads folder, right-click it, and choose **Extract All...**. Extract the whole thing. Don't run the program from inside the zip, because it won't work there.
 4. Move the extracted `BZ Code-win32-x64` folder somewhere permanent, like your Documents or Desktop.
 5. Open the folder and double-click **BZ Code.exe**.
@@ -85,7 +85,7 @@ Open BZ Code, right-click its icon on the taskbar, and choose **Pin to taskbar**
 
 ## Updating
 
-1. Download the newest zip (for example `BZ-Code-v1.4.0.zip`) from the Releases page.
+1. Download the newest zip (for example `BZ-Code-v1.7.0.zip`) from the Releases page.
 2. Close BZ Code.
 3. Extract the new zip and replace the old `BZ Code-win32-x64` folder with the new one.
 
