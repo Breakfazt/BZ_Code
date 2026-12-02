@@ -272,3 +272,179 @@ button.primary:hover:not(:disabled) { background: var(--purple-hi); }
 .sr-t mark { background: var(--purple); color: var(--on-main); border-radius: 2px; padding: 0 1px; }
 .row.drop-target { background: var(--bg-select); outline: 1px dashed var(--white); outline-offset: -1px; }
 #tree.drop-target { outline: 1px dashed var(--white); outline-offset: -3px; }
+
+/* ---- GitHub window ---- */
+#gh-modal { position: fixed; inset: 0; background: rgba(10, 5, 20, 0.7); display: flex; align-items: center; justify-content: center; z-index: 35; }
+#gh-modal[hidden] { display: none; }
+#gh-box { width: 540px; max-width: 94vw; max-height: 92vh; overflow: auto; background: var(--bg-side); border: 1px solid var(--purple); border-radius: 8px; padding: 18px 22px; box-shadow: 0 10px 40px rgba(0,0,0,0.5); }
+#gh-box h3 { margin: 0 0 6px; color: var(--white); font-size: 18px; }
+#gh-box .sub { color: var(--muted); margin: 0 0 12px; line-height: 1.5; }
+#gh-box input[type="text"], #gh-box input:not([type]), #gh-box input[type="password"] { width: 100%; background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 4px; padding: 6px 8px; font: 13px Consolas, monospace; outline: none; }
+#gh-box input:focus { border-color: var(--purple-hi); }
+#gh-idrow, .gh-form { display: grid; gap: 4px; }
+#gh-idrow label, .gh-form label { color: var(--muted); font-size: 12px; margin-top: 6px; }
+.gh-form .gh-check { display: flex; align-items: center; gap: 8px; color: var(--text); font-size: 13px; margin-top: 10px; }
+.gh-form .gh-check input { width: auto; accent-color: var(--purple); }
+#gh-help, .gh-links { margin: 8px 0; font-size: 12px; }
+#gh-box a { color: var(--lavender); }
+#gh-howtext { background: var(--bg); border: 1px solid var(--border); border-radius: 5px; padding: 8px 12px 8px 4px; font-size: 12px; line-height: 1.5; }
+#gh-howtext ol { margin: 0; padding-left: 22px; }
+#gh-code-wrap { text-align: center; margin: 12px 0; }
+#gh-code { font: 700 30px Consolas, monospace; letter-spacing: 0.15em; color: var(--white); background: var(--bg); border: 1px solid var(--purple); border-radius: 6px; padding: 10px; margin: 8px 0; user-select: all; }
+#gh-tokenrow { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: center; margin: 8px 0; }
+.gh-who { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+#gh-plan { margin-top: 10px; background: var(--bg); border: 1px solid var(--border); border-radius: 5px; padding: 8px 10px; font-size: 12px; line-height: 1.5; color: var(--text); }
+#gh-plan:empty { display: none; }
+#gh-plan .warn { color: var(--warn); }
+#gh-status { color: var(--lavender); min-height: 1.3em; margin: 10px 0 0; font-size: 12px; white-space: pre-wrap; }
+#gh-status.bad { color: var(--danger); }
+.gh-mode { display: flex; gap: 18px; margin: 4px 0 8px; }
+.gh-mode label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+.gh-mode input { accent-color: var(--purple); }
+#gh-pick { width: 100%; background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 4px; padding: 6px 8px; font: 13px Consolas, monospace; outline: none; }
+#gh-pick:focus { border-color: var(--purple-hi); }
+
+/* ---- Settings menu: a small description under each item ---- */
+#view-menu { min-width: 340px; max-height: calc(100vh - 60px); overflow-y: auto; }
+#view-menu .menu-item { align-items: flex-start; }
+#view-menu .menu-item .chk { padding-top: 1px; }
+.mi-text { display: flex; flex-direction: column; min-width: 0; text-align: left; }
+.mi-desc { color: var(--muted); font-size: 11px; line-height: 1.35; margin-top: 1px; font-weight: 400; }
+#view-menu .menu-item .key { padding-top: 1px; white-space: nowrap; }
+#view-menu .menu-item .chk { flex: none; }
+
+.mi-desc { display: none; }
+#view-menu .menu-item { align-items: center; }
+#menu-tip { position: fixed; z-index: 50; max-width: 260px; padding: 6px 10px; background: var(--bg-side); color: var(--text, #e8e4f5); border: 1px solid var(--purple); border-radius: 6px; font-size: 12px; line-height: 1.4; box-shadow: 0 8px 24px rgba(0,0,0,.5); pointer-events: none; }
+#menu-tip[hidden] { display: none; }
+
+/* GitHub account button, bottom left */
+#account { border-top: 1px solid var(--border); padding: 6px; display: flex; flex-direction: column; gap: 4px; background: var(--bg-side); }
+#acct-menu { display: flex; flex-direction: column; gap: 4px; }
+#acct-menu[hidden] { display: none; }
+#acct-menu button { width: 100%; text-align: left; padding: 6px 10px; }
+#acct-btn { display: flex; align-items: center; gap: 8px; width: 100%; padding: 6px 8px; text-align: left; min-width: 0; }
+#acct-btn.signed-in { background: var(--bg-bar); }
+#acct-pfp { width: 24px; height: 24px; border-radius: 50%; flex: none; background: var(--bg-hover); }
+#acct-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+#acct-caret { color: var(--muted); font-size: 11px; }
+#acct-caret[hidden], #acct-pfp[hidden] { display: none; }
+
+/* File bar turned into a button, plus the small picker window */
+#gh-plan { padding: 0; }
+#gh-plan[hidden] { display: none; }
+#gh-files-btn { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 10px; background: transparent; border: none; border-radius: 5px; text-align: left; font-size: 12px; color: var(--text); cursor: pointer; }
+#gh-files-btn:hover:not(:disabled) { background: var(--bg-hover); }
+#gh-files-btn .go { color: var(--purple-hi); white-space: nowrap; font-weight: 600; }
+#gh-files-btn:disabled .go { display: none; }
+#gh-notes { padding: 0 10px 6px; }
+#gh-notes:empty { display: none; }
+#gh-notes div { margin-top: 3px; }
+#gh-files { position: fixed; inset: 0; background: rgba(10, 5, 20, 0.6); display: flex; align-items: center; justify-content: center; z-index: 40; }
+#gh-files[hidden] { display: none; }
+#gh-files-box { width: 400px; max-width: 92vw; background: var(--bg-side); border: 1px solid var(--purple); border-radius: 8px; padding: 14px 16px; box-shadow: 0 10px 40px rgba(0,0,0,0.5); }
+#gh-files-box h3 { margin: 0 0 4px; color: var(--white); font-size: 16px; }
+#gh-files-count { color: var(--muted); font-size: 12px; }
+.gh-files-tools { margin: 6px 0; font-size: 12px; display: flex; gap: 14px; }
+.gh-files-tools a { color: var(--purple-hi); }
+#gh-files-list { max-height: min(320px, 50vh); overflow-y: scroll; background: var(--bg); border: 1px solid var(--border); border-radius: 5px; padding: 4px 0; margin-bottom: 12px; }
+#gh-files-list::-webkit-scrollbar { width: 10px; }
+#gh-files-list::-webkit-scrollbar-track { background: var(--bg); }
+#gh-files-list::-webkit-scrollbar-thumb { background: var(--bg-select); border-radius: 5px; }
+#gh-files-list::-webkit-scrollbar-thumb:hover { background: var(--purple); }
+.gh-file { display: flex; align-items: center; gap: 8px; padding: 4px 10px; font-size: 12px; cursor: pointer; }
+.gh-file:hover { background: var(--bg-hover); }
+.gh-file input { flex: none; accent-color: var(--purple); }
+.gh-fname { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: Consolas, monospace; }
+.gh-fsize { flex: none; color: var(--muted); }
+#acct-logout { color: var(--muted); }
+#acct-logout:hover { color: var(--white); }
+
+/* File list header: fixed size buttons; a long folder name is cut with "..." */
+#sidebar-head { gap: 6px; padding: 8px; flex-wrap: nowrap; }
+#folder-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#sidebar-btns { flex: none; gap: 4px; }
+#sidebar-head button { padding: 0; width: 26px; height: 26px; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; line-height: 1; }
+#sidebar { flex: none; }
+.tool-row .tool-text { flex: 1; }
+.tool-remove { flex: none; padding: 2px 8px; font-size: 11px; }
+
+/* Debugger */
+.bp-dot { background: #ef4444; border-radius: 50%; width: 10px !important; height: 10px !important; margin: 5px 0 0 4px; box-shadow: 0 0 0 1px rgba(255,255,255,0.35); }
+.bp-hover { background: rgba(239, 68, 68, 0.35); border-radius: 50%; width: 10px !important; height: 10px !important; margin: 5px 0 0 4px; }
+.dbg-line { background: rgba(250, 204, 21, 0.22); }
+.dbg-arrow { background: linear-gradient(90deg, transparent, transparent); border-left: 8px solid #facc15; border-top: 5px solid transparent; border-bottom: 5px solid transparent; width: 0 !important; height: 0 !important; margin: 4px 0 0 14px; }
+#view-debug { flex: 1; min-height: 0; overflow: auto; }
+#dbg-empty { padding: 12px 14px; color: var(--muted); font-size: 12px; }
+#dbg-empty[hidden], #dbg-cols[hidden] { display: none; }
+#dbg-cols { display: flex; height: 100%; }
+.dbg-col { flex: 1; min-width: 0; overflow: auto; border-right: 1px solid var(--border); }
+.dbg-col:last-child { border-right: none; }
+.dbg-title { position: sticky; top: 0; background: var(--bg-bar); padding: 4px 10px; font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.dbg-row { display: flex; gap: 10px; padding: 2px 10px; font: 12px Consolas, monospace; white-space: pre; }
+.dbg-row .n { color: var(--lavender); flex: none; }
+.dbg-row .v { color: var(--text); overflow: hidden; text-overflow: ellipsis; }
+.dbg-row .t { color: var(--muted); flex: none; margin-left: auto; }
+.dbg-frame { cursor: pointer; }
+.dbg-frame:hover { background: var(--bg-hover); }
+.dbg-frame.sel { background: var(--bg-select); }
+.dbg-none { padding: 6px 10px; color: var(--muted); font-size: 12px; }
+#debug-tools { display: inline-flex; gap: 6px; }
+#debug-tools[hidden] { display: none; }
+#debug-tools button { padding: 2px 10px; font-size: 12px; }
+#menu-tip { z-index: 5000; }
+
+/* ---- Open drop-down + Open from GitHub ---- */
+#open-wrap { position: relative; display: inline-block; }
+#open-menu { position: absolute; top: calc(100% + 4px); left: 0; min-width: 260px; background: var(--bg-side); border: 1px solid var(--purple); border-radius: 6px; padding: 4px; z-index: 5; box-shadow: 0 8px 24px rgba(0,0,0,.5); }
+#open-menu[hidden] { display: none; }
+#open-menu .menu-item { align-items: center; }
+#open-menu .mi-desc { display: none; }
+#op-modal { position: fixed; inset: 0; background: rgba(10,5,20,.7); display: flex; align-items: center; justify-content: center; z-index: 35; }
+#op-modal[hidden] { display: none; }
+#op-box { width: 440px; max-width: calc(100vw - 40px); background: var(--bg-side); border: 1px solid var(--purple); border-radius: 8px; padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; }
+#op-box h3 { margin: 0; }
+#op-box .sub { margin: 0; color: var(--muted); font-size: 12px; }
+#op-search { background: var(--bg, #1a1228); color: inherit; border: 1px solid var(--border); border-radius: 4px; padding: 6px 8px; }
+#op-list { max-height: 260px; overflow-y: auto; border: 1px solid var(--border); border-radius: 4px; }
+.op-row { display: flex; width: 100%; text-align: left; background: transparent; border: 0; color: inherit; padding: 6px 10px; cursor: pointer; gap: 8px; }
+.op-row:hover { background: var(--bg-select); }
+.op-row small { margin-left: auto; color: var(--muted); }
+.op-empty { padding: 12px; color: var(--muted); font-size: 12px; }
+#op-status { min-height: 16px; font-size: 12px; color: var(--lavender); }
+#op-status.bad { color: #ff8a8a; }
+#op-box .gh-buttons { display: flex; justify-content: flex-end; }
+
+/* ---- Find a public project ---- */
+#pb-modal { position: fixed; inset: 0; background: rgba(10,5,20,.7); display: flex; align-items: center; justify-content: center; z-index: 35; }
+#pb-modal[hidden] { display: none; }
+#pb-box { width: 480px; max-width: calc(100vw - 40px); background: var(--bg-side); border: 1px solid var(--purple); border-radius: 8px; padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; }
+#pb-box h3 { margin: 0; }
+#pb-box .sub { margin: 0; color: var(--muted); font-size: 12px; }
+.pb-row { display: flex; gap: 6px; }
+.pb-row input, #pb-name { flex: 1; background: var(--bg, #1a1228); color: inherit; border: 1px solid var(--border); border-radius: 4px; padding: 6px 8px; }
+#pb-list { max-height: 240px; overflow-y: auto; border: 1px solid var(--border); border-radius: 4px; }
+#pb-list:empty { display: none; }
+.pb-item { display: block; width: 100%; text-align: left; background: transparent; border: 0; color: inherit; padding: 6px 10px; cursor: pointer; }
+.pb-item:hover { background: var(--bg-select); }
+.pb-item b { display: block; }
+.pb-item small { color: var(--muted); display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#pb-pick { display: flex; flex-direction: column; gap: 6px; }
+#pb-pick small { color: var(--muted); }
+#pb-status { min-height: 16px; font-size: 12px; color: var(--lavender); }
+#pb-status.bad { color: #ff8a8a; }
+#pb-box .gh-buttons { display: flex; justify-content: flex-end; gap: 6px; }
+
+.menu-head { padding: 4px 10px 2px; font-size: 11px; color: var(--muted); }
+#open-recent .menu-item .mi-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 240px; display: block; }
+#open-menu [hidden] { display: none !important; }
+
+/* ---- Files dropped in from outside ---- */
+#cf-modal { position: fixed; inset: 0; background: rgba(10,5,20,.7); display: flex; align-items: center; justify-content: center; z-index: 36; }
+#cf-modal[hidden] { display: none; }
+#cf-box { width: 440px; max-width: 92vw; background: var(--bg-side); border: 1px solid var(--purple); border-radius: 8px; padding: 16px 18px; box-shadow: 0 10px 40px rgba(0,0,0,.5); }
+#cf-box h3 { margin: 0 0 8px; color: var(--white); }
+#cf-text { margin: 0 0 10px; font-size: 13px; line-height: 1.45; word-break: break-word; }
+.cf-all { display: flex; gap: 6px; align-items: center; font-size: 12px; color: var(--muted); margin-bottom: 12px; }
+.cf-buttons { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+#tree.drop-files, #tree .drop-target { outline: 2px dashed var(--lavender); outline-offset: -2px; }
