@@ -189,6 +189,36 @@ const TOOLCHAINS = [
     bins: (dir) => [dir],
     env: (dir) => ({ DOTNET_ROOT: dir, DOTNET_CLI_TELEMETRY_OPTOUT: '1', DOTNET_NOLOGO: '1', DOTNET_CLI_HOME: dir }),
   },
+  {
+    // Debugger helpers. They are downloaded together with their language (or the first time you press Debug)
+    // and are not shown in the picker.
+    id: 'delve',
+    name: 'Go debugger',
+    covers: 'Go debugger',
+    size: '~25 MB',
+    hidden: true,
+    helperFor: 'go',
+    check: 'dlv version',
+    install: installDelve,
+    bins: (dir) => [path.join(dir, 'bin')],
+  },
+  {
+    id: 'netcoredbg',
+    name: 'C# debugger',
+    covers: 'C# debugger',
+    size: '~15 MB',
+    hidden: true,
+    helperFor: 'dotnet',
+    check: 'netcoredbg --version',
+    async resolve() {
+      const rel = await getJson('https://api.github.com/repos/Samsung/netcoredbg/releases/latest');
+      const a = (rel.assets || []).find((x) => /^netcoredbg-win64\.zip$/i.test(x.name));
+      if (!a) throw new Error('No Windows build of netcoredbg in the latest release');
+      const sha = typeof a.digest === 'string' && a.digest.startsWith('sha256:') ? a.digest.slice(7) : undefined;
+      return { url: a.browser_download_url, sha256: sha };
+    },
+    bins: (dir) => [...subdir(dir, /^netcoredbg/i), dir],
+  },
 ];
 
 // ---------- PATH handling ----------
@@ -269,6 +299,27 @@ function runInstaller(cmd, args, env, report) {
     p.on('error', reject);
     p.on('close', (c) => (c === 0 ? resolve() : reject(new Error(`Installer exited with code ${c}.\n${tail.slice(-400)}`))));
   });
+}
+
+// Delve (the Go debugger) is built with Go itself, into our own folder.
+async function installDelve(base, report) {
+  const dir = path.join(base, 'delve');
+  const tmp = dir + '.tmp';
+  await fsp.rm(tmp, { recursive: true, force: true });
+  try {
+    report('Building the Go debugger. This needs a connection to the Go package servers…');
+    const env = {
+      ...withToolPath(process.env, base),
+      GOBIN: path.join(tmp, 'bin'), GOPATH: path.join(tmp, 'gopath'), GOFLAGS: '-modcacherw', GOTOOLCHAIN: 'local',
+    };
+    await runInstaller('go', ['install', 'github.com/go-delve/delve/cmd/dlv@latest'], env, report);
+    await fsp.rm(path.join(tmp, 'gopath'), { recursive: true, force: true }); // build cache, not needed afterwards
+    await fsp.rm(dir, { recursive: true, force: true });
+    await fsp.rename(tmp, dir);
+    report('Installed');
+  } finally {
+    await fsp.rm(tmp, { recursive: true, force: true }).catch(() => {});
+  }
 }
 
 async function installRust(base, report) {
@@ -368,6 +419,7 @@ async function installAll(base, report, checkOk, ids) {
     const want = new Set(ids);
     if (want.has('rust')) want.add('mingw'); // Rust links with the MinGW compiler
     for (const t of TOOLCHAINS) if (want.has(t.id) && t.needs) t.needs.forEach((n) => want.add(n)); // e.g. Kotlin needs Java
+    for (const t of TOOLCHAINS) if (t.helperFor && want.has(t.helperFor)) want.add(t.id); // debugger that goes with a language
     list = TOOLCHAINS.filter((t) => want.has(t.id));
   }
   const results = [];
@@ -394,4 +446,47 @@ async function installAll(base, report, checkOk, ids) {
   return results;
 }
 
-module.exports = { TOOLCHAINS, toolBinDirs, withToolPath, download, extractZip, runInstaller, installToolchain, installAll };
+// ---------- Removing a toolchain BZ Code downloaded (frees disk space) ----------
+const toolDir = (base, id) => {
+  const tc = TOOLCHAINS.find((t) => t.id === id);
+  if (!tc) throw new Error('Unknown toolchain.');
+  return path.join(base, tc.id);
+};
+const isInstalledHere = (base, id) => { try { return fs.existsSync(toolDir(base, id)); } catch { return false; } };
+
+async function dirSize(dir, id) {
+  let total = 0;
+  const stack = [dir, ...(id ? TOOLCHAINS.filter((t) => t.helperFor === id) : []).map((t) => path.join(path.dirname(dir), t.id))];
+  while (stack.length) {
+    const d = stack.pop();
+    let entries;
+    try { entries = await fsp.readdir(d, { withFileTypes: true }); } catch { continue; }
+    for (const e of entries) {
+      const p = path.join(d, e.name);
+      if (e.isDirectory()) stack.push(p);
+      else if (e.isFile()) { try { total += (await fsp.stat(p)).size; } catch { /* skip */ } }
+    }
+  }
+  return total;
+}
+
+// Other downloaded toolchains that stop working if this one goes away.
+function dependentsOf(base, id) {
+  const out = [];
+  for (const t of TOOLCHAINS) {
+    const needs = new Set(t.needs || []);
+    if (t.id === 'rust') needs.add('mingw');
+    if (needs.has(id) && isInstalledHere(base, t.id)) out.push(t.name);
+  }
+  return out;
+}
+
+async function removeToolchain(base, id) {
+  const dir = toolDir(base, id);
+  if (!fs.existsSync(dir)) throw new Error('That toolchain was not downloaded by BZ Code, so there is nothing here to remove.');
+  const dirs = [dir, ...TOOLCHAINS.filter((t) => t.helperFor === id).map((t) => path.join(base, t.id))]; // its debugger goes too
+  for (const d of dirs) await fsp.rm(d, { recursive: true, force: true, maxRetries: 5, retryDelay: 400 });
+  if (dirs.some((d) => fs.existsSync(d))) throw new Error('Some files could not be removed. Close anything using them and try again.');
+}
+
+module.exports = { isInstalledHere, dirSize, dependentsOf, removeToolchain, TOOLCHAINS, toolBinDirs, withToolPath, download, extractZip, runInstaller, installToolchain, installAll };
