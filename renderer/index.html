@@ -13,30 +13,44 @@
       <span id="view-menu-wrap">
         <button id="btn-view" title="Settings">⚙ Settings ▾</button>
         <div id="view-menu" hidden>
-          <button class="menu-item" id="mi-sidebar"><span class="chk"></span>File list<span class="key">Ctrl+B</span></button>
-          <button class="menu-item" id="mi-panel"><span class="chk"></span>Bottom panel<span class="key">Ctrl+J</span></button>
+          <button class="menu-item" id="mi-sidebar"><span class="chk"></span><span class="mi-text"><span class="mi-label">File list</span><small class="mi-desc">Show or hide the list of files on the left.</small></span><span class="key">Ctrl+B</span></button>
+          <button class="menu-item" id="mi-panel"><span class="chk"></span><span class="mi-text"><span class="mi-label">Bottom panel</span><small class="mi-desc">Show or hide the Output and Terminal panel.</small></span><span class="key">Ctrl+J</span></button>
           <div class="menu-sep"></div>
-          <button class="menu-item" id="mi-all"><span class="chk"></span><span id="mi-all-label">Hide both</span></button>
+          <button class="menu-item" id="mi-all"><span class="chk"></span><span class="mi-text"><span class="mi-label"><span id="mi-all-label">Hide both</span></span><small class="mi-desc">Hide or show the file list and bottom panel together, so the editor gets the whole window.</small></span></button>
           <div class="menu-sep"></div>
-          <button class="menu-item" id="mi-find"><span class="chk"></span>Find in files…<span class="key">Ctrl+Shift+F</span></button>
+          <button class="menu-item" id="mi-find"><span class="chk"></span><span class="mi-text"><span class="mi-label">Find in files…</span><small class="mi-desc">Search the text of every file in the open folder.</small></span><span class="key">Ctrl+Shift+F</span></button>
           <div class="menu-sep"></div>
-          <button class="menu-item" id="mi-complete"><span class="chk"></span>Code suggestions</button>
-          <button class="menu-item" id="mi-autosave"><span class="chk"></span>Auto save</button>
-          <button class="menu-item" id="mi-wrap"><span class="chk"></span>Word wrap</button>
-          <button class="menu-item" id="mi-bigger"><span class="chk"></span>Bigger text<span class="key">Ctrl +</span></button>
-          <button class="menu-item" id="mi-smaller"><span class="chk"></span>Smaller text<span class="key">Ctrl -</span></button>
+          <button class="menu-item" id="mi-complete"><span class="chk"></span><span class="mi-text"><span class="mi-label">Code suggestions</span><small class="mi-desc">Suggests names and function arguments as you type. Off by default.</small></span></button>
+          <button class="menu-item" id="mi-autosave"><span class="chk"></span><span class="mi-text"><span class="mi-label">Auto save</span><small class="mi-desc">Saves your files about a second after you stop typing.</small></span></button>
+          <button class="menu-item" id="mi-wrap"><span class="chk"></span><span class="mi-text"><span class="mi-label">Word wrap</span><small class="mi-desc">Wraps long lines instead of scrolling sideways.</small></span></button>
+          <button class="menu-item" id="mi-bigger"><span class="chk"></span><span class="mi-text"><span class="mi-label">Bigger text</span><small class="mi-desc">Makes the editor and terminal text larger.</small></span><span class="key">Ctrl +</span></button>
+          <button class="menu-item" id="mi-smaller"><span class="chk"></span><span class="mi-text"><span class="mi-label">Smaller text</span><small class="mi-desc">Makes the editor and terminal text smaller.</small></span><span class="key">Ctrl -</span></button>
           <div class="menu-sep"></div>
-          <button class="menu-item" id="mi-langs"><span class="chk"></span>Languages…</button>
-          <button class="menu-item" id="mi-colors"><span class="chk"></span>Colors…</button>
-          <button class="menu-item" id="mi-shortcut"><span class="chk"></span>Create desktop shortcut</button>
-          <button class="menu-item" id="mi-keys"><span class="chk"></span>Keyboard shortcuts…</button>
-          <button class="menu-item" id="mi-tutorial"><span class="chk"></span>Tutorial…</button>
+          <button class="menu-item" id="mi-langs"><span class="chk"></span><span class="mi-text"><span class="mi-label">Languages…</span><small class="mi-desc">See which languages are ready to run, and install the missing ones.</small></span></button>
+          <button class="menu-item" id="mi-colors"><span class="chk"></span><span class="mi-text"><span class="mi-label">Colors…</span><small class="mi-desc">Change the main and secondary colors of the whole app.</small></span></button>
+          <button class="menu-item" id="mi-shortcut"><span class="chk"></span><span class="mi-text"><span class="mi-label">Create desktop shortcut</span><small class="mi-desc">Puts a BZ Code shortcut on your desktop.</small></span></button>
+          <button class="menu-item" id="mi-ghsave" hidden><span class="chk"></span><span class="mi-text"><span class="mi-label">Save GitHub Projects to computer</span><small class="mi-desc">When checked, GitHub projects are also saved to a folder on this computer. Asks which folder once per project. Saving always goes to GitHub either way.</small></span></button>
+          <button class="menu-item" id="mi-keys"><span class="chk"></span><span class="mi-text"><span class="mi-label">Keyboard shortcuts…</span><small class="mi-desc">See every shortcut in one list.</small></span></button>
+          <button class="menu-item" id="mi-tutorial"><span class="chk"></span><span class="mi-text"><span class="mi-label">Tutorial…</span><small class="mi-desc">Replay the quick tour of how BZ Code works.</small></span></button>
         </div>
       </span>
-      <button id="btn-open">Open Folder</button>
+      <span id="open-wrap">
+        <button id="btn-open" title="Open a folder">Open Folder</button>
+        <div id="open-menu" hidden>
+          <button class="menu-item" id="open-local"><span class="mi-text"><span class="mi-label">Open from computer</span><small class="mi-desc">Pick a folder that is already on this computer.</small></span></button>
+          <button class="menu-item" id="open-gh"><span class="mi-text"><span class="mi-label">Open from GitHub…</span><small class="mi-desc">Pick one of your GitHub projects. Your changes are saved back to GitHub only, not to a folder on this computer.</small></span></button>
+          <button class="menu-item" id="open-pub"><span class="mi-text"><span class="mi-label">Find a public project…</span><small class="mi-desc">Search public projects on GitHub and download one into a normal folder on this computer.</small></span></button>
+          <div id="open-recent-wrap" hidden>
+            <div class="menu-sep"></div>
+            <div class="menu-head">Open recent</div>
+            <div id="open-recent"></div>
+          </div>
+        </div>
+      </span>
       <button id="btn-save">Save (Ctrl+S)</button>
       <button id="btn-run" class="primary">▶ Run (F5)</button>
       <button id="btn-stop" disabled>■ Stop</button>
+      <button id="btn-debug" title="Run with the debugger. Click left of a line number first to set a breakpoint (F9).">🐞 Debug (F6)</button>
       <span id="status"></span>
     </div>
 
@@ -47,12 +61,20 @@
           <span id="sidebar-btns">
             <button id="btn-search" title="Find in files (Ctrl+Shift+F)">🔍</button>
             <button id="btn-refresh" title="Refresh the file list">⟳</button>
-            <button id="btn-new" title="New file in the selected folder">📄+</button>
-            <button id="btn-new-folder" title="New folder in the selected folder">📁+</button>
+            <button id="btn-new" title="New file in the selected folder">📄</button>
+            <button id="btn-new-folder" title="New folder in the selected folder">📁</button>
           </span>
         </div>
         <input id="new-file-input" placeholder="filename.py then Enter" hidden />
         <div id="tree"></div>
+        <div id="account">
+          <button id="acct-btn" title="Sign in with GitHub"><img id="acct-pfp" alt="" hidden /><span id="acct-name">Sign in with GitHub</span><span id="acct-caret" hidden>▾</span></button>
+          <div id="acct-menu" hidden>
+            <button id="acct-existing" title="Add the open folder to a repository you already have">Save to existing repository</button>
+            <button id="acct-new" title="Create a new repository from the open folder">Save to new repository</button>
+            <button id="acct-logout" title="Sign out of GitHub on this computer">Sign out</button>
+          </div>
+        </div>
       </div>
 
       <div id="center">
@@ -64,8 +86,15 @@
             <div id="panel-tabs">
               <button class="ptab active" data-view="output">OUTPUT</button>
               <button class="ptab" data-view="terminal">TERMINAL</button>
+              <button class="ptab" data-view="debug">DEBUG</button>
             </div>
             <div id="panel-tools">
+              <span id="debug-tools" hidden>
+        <button id="dbg-continue" class="primary" disabled title="Run until the next breakpoint (F8)">▶ Continue</button>
+        <button id="dbg-next" disabled title="Run this line, then stop on the next one (F10)">Step over</button>
+        <button id="dbg-in" disabled title="Go inside the function being called (F11)">Step into</button>
+        <button id="dbg-out" disabled title="Finish this function and stop where it was called (Shift+F11)">Step out</button>
+      </span>
               <span id="output-tools"><button id="btn-clear">Clear</button></span>
               <span id="terminal-tools" hidden>
                 <select id="term-shell"></select>
@@ -76,6 +105,13 @@
           <div id="view-output">
             <pre id="output" tabindex="0"></pre>
           </div>
+          <div id="view-debug" hidden>
+            <div id="dbg-empty">Click left of a line number to set a red breakpoint, then press 🐞 Debug. When the program stops, its variables and call stack show up here.</div>
+            <div id="dbg-cols" hidden>
+              <div class="dbg-col"><div class="dbg-title">Variables</div><div id="dbg-vars"></div></div>
+              <div class="dbg-col"><div class="dbg-title">Call stack</div><div id="dbg-stack"></div></div>
+            </div>
+          </div>
           <div id="view-terminal" hidden>
             <div id="term"></div>
           </div>
@@ -85,6 +121,20 @@
   </div>
 
   <div id="ctx-menu" hidden></div>
+
+  <div id="cf-modal" hidden>
+    <div id="cf-box">
+      <h3 id="cf-title">Already exists</h3>
+      <p id="cf-text"></p>
+      <label class="cf-all"><input type="checkbox" id="cf-all" /> <span id="cf-all-text">Do this for all the rest</span></label>
+      <div class="cf-buttons">
+        <button id="cf-replace" class="primary"></button>
+        <button id="cf-keep">Keep both</button>
+        <button id="cf-skip">Skip</button>
+        <button id="cf-cancel">Cancel all</button>
+      </div>
+    </div>
+  </div>
 
   <div id="name-modal" hidden>
     <div id="name-box">
@@ -108,6 +158,118 @@
       <div id="search-results"></div>
     </div>
   </div>
+
+  <div id="pb-modal" hidden>
+    <div id="pb-box">
+      <h3>Find a project on GitHub</h3>
+      <p class="sub">Search public projects, or paste a github.com link or <b>owner/name</b>. It is downloaded into a normal folder on this computer and opened. It is not connected to GitHub.</p>
+      <div class="pb-row"><input id="pb-search" spellcheck="false" placeholder="Search, or owner/name" /><button id="pb-go" class="primary">Search</button></div>
+      <div id="pb-list"></div>
+      <div id="pb-pick" hidden>
+        <label for="pb-name">Folder name</label>
+        <input id="pb-name" spellcheck="false" />
+        <small id="pb-from"></small>
+      </div>
+      <div id="pb-status"></div>
+      <div class="gh-buttons"><button id="pb-back" hidden>Back</button><button id="pb-download" class="primary" hidden>Choose location and download</button><button id="pb-close">Close</button></div>
+    </div>
+  </div>
+
+  <div id="op-modal" hidden>
+    <div id="op-box">
+      <h3>Open from GitHub</h3>
+      <p class="sub">Pick a project. It opens here, and everything you change is saved back to GitHub only.</p>
+      <input id="op-search" spellcheck="false" placeholder="Search your repositories" />
+      <div id="op-list"></div>
+      <div id="op-status"></div>
+      <div class="gh-buttons"><button id="op-close">Close</button></div>
+    </div>
+  </div>
+
+  <div id="gh-modal" hidden>
+    <div id="gh-box">
+      <h3>GitHub</h3>
+
+      <div id="gh-out" hidden>
+        <p class="sub">Sign in to put the folder you have open onto GitHub. BZ Code never sees your password: you approve it on github.com.</p>
+        <div id="gh-idrow">
+          <label for="gh-client">Client ID</label>
+          <input id="gh-client" spellcheck="false" placeholder="From your GitHub OAuth app" />
+        </div>
+        <div id="gh-help"><a href="#" id="gh-how">Where do I get a Client ID?</a></div>
+        <div id="gh-howtext" hidden>
+          <ol>
+            <li>On github.com open <b>Settings → Developer settings → OAuth Apps → New OAuth App</b>.</li>
+            <li>Name it anything, for example <b>BZ Code</b>. For the web address and callback, enter <b>http://localhost</b>.</li>
+            <li>Create it, then tick <b>Enable Device Flow</b> and save.</li>
+            <li>Copy the <b>Client ID</b> (it is not a secret) and paste it above. You only do this once.</li>
+          </ol>
+        </div>
+        <div id="gh-code-wrap" hidden>
+          <div class="sub">Enter this code on the GitHub page that just opened:</div>
+          <div id="gh-code"></div>
+          <div class="sub">Waiting for you to approve it in your browser…</div>
+        </div>
+        <div id="gh-tokenrow" hidden>
+          <label for="gh-token">Token</label>
+          <input id="gh-token" type="password" spellcheck="false" placeholder="Paste a personal access token" />
+          <button id="gh-token-ok" class="primary">Use token</button>
+        </div>
+        <div class="gh-links"><a href="#" id="gh-usetoken">Use a token instead</a></div>
+      </div>
+
+      <div id="gh-in" hidden>
+        <div class="gh-who"><span>Signed in as <b id="gh-login"></b></span></div>
+        <p class="sub">Uploads the folder you have open to a new or existing GitHub repository, as one commit. Nothing is deleted from your computer.</p>
+        <div class="gh-mode">
+          <label><input type="radio" name="gh-mode" value="new" checked /> New repository</label>
+          <label><input type="radio" name="gh-mode" value="existing" /> Existing repository</label>
+        </div>
+        <div class="gh-form">
+          <div id="gh-new-fields" class="gh-form">
+            <label for="gh-repo">Repository name</label>
+            <input id="gh-repo" spellcheck="false" />
+            <label for="gh-desc">Description (optional)</label>
+            <input id="gh-desc" spellcheck="false" />
+            <label class="gh-check"><input type="checkbox" id="gh-private" checked /> Private repository (only you can see it)</label>
+          </div>
+          <div id="gh-existing-fields" class="gh-form" hidden>
+            <label for="gh-pick">Repository</label>
+            <select id="gh-pick"></select>
+            <div class="gh-links"><a href="#" id="gh-reload">Reload the list</a> &nbsp; Files with the same name are replaced. Nothing else in it is deleted.</div>
+          </div>
+          <label for="gh-msg">Commit message</label>
+          <input id="gh-msg" spellcheck="false" value="Upload from BZ Code" />
+        </div>
+        <div id="gh-plan"><button id="gh-files-btn" type="button" title="Choose which files to send"><span id="gh-files-text"></span><span class="go">Choose files ▸</span></button><div id="gh-notes"></div></div>
+      </div>
+
+      <div id="gh-status"></div>
+      <div class="tut-actions">
+        <button id="gh-open-repo" hidden>Open on GitHub</button>
+        <span class="spacer"></span>
+        <button id="gh-signin" class="primary" hidden>Sign in with GitHub</button>
+        <button id="gh-cancel-login" hidden>Cancel sign-in</button>
+        <button id="gh-check" hidden>Check files</button>
+        <button id="gh-publish" class="primary" hidden>Publish</button>
+        <button id="gh-close">Close</button>
+      </div>
+    </div>
+  </div>
+    <div id="gh-files" hidden>
+      <div id="gh-files-box">
+        <h3>Choose files to send</h3>
+        <div id="gh-files-count"></div>
+        <div class="gh-files-tools"><a href="#" id="gh-sel-all">Select all</a> <a href="#" id="gh-sel-none">Select none</a></div>
+        <div id="gh-files-list"></div>
+        <div class="tut-actions">
+          <button id="gh-send-all">Send all</button>
+          <span class="spacer"></span>
+          <button id="gh-files-done" class="primary">Done</button>
+        </div>
+      </div>
+    </div>
+
 
   <div id="colors-modal" hidden>
     <div id="colors-box">
@@ -215,7 +377,7 @@
 
   <div id="tool-modal" hidden>
     <div id="tool-box">
-      <h3>Install toolchains</h3>
+      <h3>Install or remove toolchains</h3>
       <label class="tool-row tool-all"><input type="checkbox" id="tool-all" /> <span class="tool-name">Select all</span></label>
       <div id="tool-list"></div>
       <div id="tool-note"></div>
