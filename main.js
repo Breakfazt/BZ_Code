@@ -1,11 +1,13 @@
-const { app, BrowserWindow, ipcMain, dialog, shell } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, shell, safeStorage } = require('electron');
 const path = require('path');
 const fs = require('fs/promises');
 const os = require('os');
 const { spawn, exec } = require('child_process');
 const { validLang, pick, fill, loadLanguages } = require('./langs');
-const { TOOLCHAINS, withToolPath, installAll } = require('./toolchains');
+const { startDebug } = require('./debugger');
+const { TOOLCHAINS, withToolPath, installAll, isInstalledHere, dirSize, dependentsOf, removeToolchain } = require('./toolchains');
 const { extractSymbols, extractClasses } = require('./renderer/symbols.js');
+const { createGithub } = require('./github');
 
 // Lets Windows group the window and pin it to the taskbar under our own identity.
 app.setAppUserModelId('com.breakfazt.code');
@@ -57,7 +59,23 @@ function closeNow() {
   forceClose = true;
   if (win && !win.isDestroyed()) win.close();
 }
-ipcMain.on('app:closeNow', closeNow);
+ipcMain.on('app:closeNow', async () => {
+  if (ghProject && (ghPending.length || ghTimer)) {
+    askingUnsaved = true; // keeps the safety timer from closing the window while we finish saving to GitHub
+    try {
+      await ghFlush();
+      if (ghPending.length) {
+        const r = await dialog.showMessageBox(win, {
+          type: 'warning', buttons: ['Close anyway', 'Cancel'], defaultId: 1, cancelId: 1,
+          message: 'Some changes could not be saved to GitHub.',
+          detail: `${ghLastError || 'GitHub could not be reached.'}\n\nIf you close now, those changes are lost.`,
+        });
+        if (r.response !== 0) return;
+      }
+    } finally { askingUnsaved = false; }
+  }
+  closeNow();
+});
 ipcMain.handle('app:askUnsaved', async (_e, names) => {
   const all = Array.isArray(names) ? names.filter((n) => typeof n === 'string') : [];
   const list = all.slice(0, 8);
@@ -81,6 +99,77 @@ function send(channel, payload) {
   if (win && !win.isDestroyed()) win.webContents.send(channel, payload);
 }
 
+// ---------- GitHub projects: opened from GitHub, saved back to GitHub only ----------
+// The files live in a hidden app folder (not somewhere you would browse). Every save, new file, rename, move and
+// delete is sent to GitHub as a commit. Saves that come close together are bundled into one commit.
+const projectsDir = () => path.join(app.getPath('userData'), 'github-projects');
+let ghProject = null;      // { owner, repo, branch, root }
+let ghPending = [];
+let ghTimer = null;
+let ghChain = Promise.resolve();
+let ghLastError = null;
+
+const inProject = (f) => !!ghProject && typeof f === 'string' &&
+  path.resolve(f).toLowerCase().startsWith((path.resolve(ghProject.root) + path.sep).toLowerCase());
+const relInProject = (f) => path.relative(ghProject.root, path.resolve(f)).split(path.sep).join('/');
+
+function ghCommitMessage(ops) {
+  const n = (p) => p.split('/').pop();
+  if (ops.length === 1) {
+    const x = ops[0];
+    if (x.type === 'write') return `Update ${n(x.path)}`;
+    if (x.type === 'delete') return `Delete ${n(x.path)}`;
+    const sameDir = x.from.split('/').slice(0, -1).join('/') === x.to.split('/').slice(0, -1).join('/');
+    return sameDir ? `Rename ${n(x.from)} to ${n(x.to)}` : `Move ${n(x.from)}`;
+  }
+  const paths = new Set(ops.map((x) => x.path || x.from));
+  return `Update ${paths.size} file${paths.size === 1 ? '' : 's'} from BZ Code`;
+}
+
+function ghFlush() {
+  clearTimeout(ghTimer);
+  ghChain = ghChain.then(async () => {
+    if (!ghProject || !ghPending.length) return;
+    const ops = ghPending.splice(0);
+    const proj = ghProject;
+    send('gh:sync', { state: 'saving' });
+    try {
+      await gh().pushChanges(proj, ops, ghCommitMessage(ops));
+      ghLastError = null;
+      send('gh:sync', { state: ghPending.length ? 'pending' : 'saved' });
+    } catch (e) {
+      ghPending.unshift(...ops);
+      ghLastError = e.message;
+      send('gh:sync', { state: 'error', text: e.message });
+    }
+  });
+  return ghChain;
+}
+// Optional second copy of the project in a folder the user picked (the "Save GitHub Projects to computer" setting).
+let ghMirrorChain = Promise.resolve();
+function ghMirror(op) {
+  const dir = ghProject && ghProject.local;
+  if (!dir) return;
+  const at = (rel) => path.join(dir, ...rel.split('/'));
+  ghMirrorChain = ghMirrorChain.then(async () => {
+    try {
+      if (op.type === 'write') { await fs.mkdir(path.dirname(at(op.path)), { recursive: true }); await fs.writeFile(at(op.path), op.data); }
+      else if (op.type === 'delete') await fs.rm(at(op.path), { recursive: true, force: true });
+      else if (op.type === 'move') { await fs.mkdir(path.dirname(at(op.to)), { recursive: true }); await fs.rename(at(op.from), at(op.to)); }
+    } catch (e) { send('gh:sync', { state: 'localerror', text: e.message }); }
+  });
+}
+function ghQueue(op, immediate) {
+  if (!ghProject) return;
+  ghMirror(op);
+  if (op.type === 'write' && ghPending.every((x) => x.type === 'write')) ghPending = ghPending.filter((x) => x.path !== op.path);
+  ghPending.push(op);
+  clearTimeout(ghTimer);
+  send('gh:sync', { state: 'pending' });
+  if (immediate) return ghFlush();
+  ghTimer = setTimeout(ghFlush, 2500);
+}
+
 // ---------- File system ----------
 ipcMain.handle('dialog:openFolder', async () => {
   const r = await dialog.showOpenDialog(win, { properties: ['openDirectory'] });
@@ -101,8 +190,91 @@ ipcMain.handle('fs:readFile', async (_e, file) => {
   return fs.readFile(file, 'utf8');
 });
 
+// ---------- Files dragged in from outside the app ----------
+const IMPORT_PUSH_MAX = 25 * 1024 * 1024;
+const exists = (f) => fs.lstat(f).then((s) => s, () => null);
+const isInside = (child, parent) => { const c = path.resolve(child).toLowerCase(), p = path.resolve(parent).toLowerCase(); return c === p || c.startsWith(p + path.sep); };
+
+// Which of the dropped items already exist in the destination folder.
+ipcMain.handle('fs:dropInfo', async (_e, dest, paths) => {
+  const ds = await exists(dest);
+  if (!ds || !ds.isDirectory() || !Array.isArray(paths)) return { error: 'That folder is not available.' };
+  const items = [];
+  for (const src of paths.slice(0, 500)) {
+    if (typeof src !== 'string' || !path.isAbsolute(src)) continue;
+    const st = await exists(src);
+    if (!st || st.isSymbolicLink()) continue;
+    const name = path.basename(src);
+    const there = await exists(path.join(dest, name));
+    if (st.isDirectory() && isInside(dest, src)) { items.push({ src, name, isDir: true, skip: 'a folder cannot be copied into itself' }); continue; }
+    if (path.resolve(path.dirname(src)).toLowerCase() === path.resolve(dest).toLowerCase()) { items.push({ src, name, isDir: st.isDirectory(), skip: 'it is already in this folder' }); continue; }
+    items.push({ src, name, isDir: st.isDirectory(), conflict: !!there, thereIsDir: !!there && there.isDirectory() });
+  }
+  return { items };
+});
+
+async function uniqueName(dest, name) {
+  const ext = path.extname(name), base = name.slice(0, name.length - ext.length);
+  for (let i = 2; i < 1000; i++) { const n = `${base} (${i})${ext}`; if (!(await exists(path.join(dest, n)))) return n; }
+  throw new Error('Could not find a free name for ' + name);
+}
+// items: [{ src, name, action: 'copy' | 'replace' | 'merge' | 'keep' }]. Replacing swaps a file; merging a folder only overwrites same-named files inside.
+ipcMain.handle('fs:dropImport', async (_e, dest, items) => {
+  const ds = await exists(dest);
+  if (!ds || !ds.isDirectory() || !Array.isArray(items)) return { error: 'That folder is not available.' };
+  const out = { copied: 0, names: [], failed: [], notSynced: 0 };
+  const written = [];
+  async function copyRec(src, dst) {
+    const st = await exists(src);
+    if (!st || st.isSymbolicLink()) return;
+    if (st.isDirectory()) {
+      await fs.mkdir(dst, { recursive: true });
+      for (const e of await fs.readdir(src)) await copyRec(path.join(src, e), path.join(dst, e));
+    } else {
+      await fs.mkdir(path.dirname(dst), { recursive: true });
+      await fs.copyFile(src, dst);
+      written.push(dst);
+    }
+  }
+  for (const it of items) {
+    if (!it || typeof it.src !== 'string' || typeof it.name !== 'string' || !path.isAbsolute(it.src)) continue;
+    if (it.name !== path.basename(it.src)) continue;
+    if (it.action === 'skip') continue;
+    try {
+      let name = it.name;
+      if (it.action === 'keep') name = await uniqueName(dest, name);
+      const target = path.join(dest, name);
+      const srcSt = await exists(it.src);
+      if (!srcSt || (srcSt.isDirectory() && isInside(dest, it.src))) continue;
+      if (it.action === 'replace') {
+        const t = await exists(target);
+        if (t && !t.isDirectory()) await fs.rm(target, { force: true });
+        // a folder with the same name is merged: only same-named files inside are overwritten, nothing is deleted
+      }
+      await copyRec(it.src, target);
+      out.copied++;
+      out.names.push(name);
+    } catch (e) { out.failed.push(`${it.name}: ${e.message}`); }
+  }
+  // A GitHub project: send every new or changed file to GitHub as well.
+  if (ghProject) {
+    let n = 0;
+    for (const f of written) {
+      if (!inProject(f)) continue;
+      try {
+        const st = await fs.stat(f);
+        if (st.size > IMPORT_PUSH_MAX || n >= 1000) { out.notSynced++; continue; }
+        ghQueue({ type: 'write', path: relInProject(f), data: await fs.readFile(f) }, false);
+        n++;
+      } catch { out.notSynced++; }
+    }
+  }
+  return out;
+});
+
 ipcMain.handle('fs:writeFile', async (_e, file, content) => {
   await fs.writeFile(file, content, 'utf8');
+  if (inProject(file)) ghQueue({ type: 'write', path: relInProject(file), data: Buffer.from(String(content), 'utf8') }, false);
 });
 
 // ---------- Project index for code suggestions ----------
@@ -229,7 +401,10 @@ ipcMain.handle('session:save', async (_e, data) => {
 });
 
 // "wx" / non-recursive mkdir: fail if the name already exists instead of overwriting it.
-ipcMain.handle('fs:createFile', (_e, file) => fs.writeFile(file, '', { flag: 'wx' }));
+ipcMain.handle('fs:createFile', async (_e, file) => {
+  await fs.writeFile(file, '', { flag: 'wx' });
+  if (inProject(file)) ghQueue({ type: 'write', path: relInProject(file), data: Buffer.alloc(0) }, false);
+});
 ipcMain.handle('fs:createFolder', (_e, dir) => fs.mkdir(dir));
 
 // Rename keeps the item in the same folder and never overwrites something that already exists.
@@ -243,6 +418,7 @@ ipcMain.handle('fs:rename', async (_e, file, newName) => {
   try { await fs.access(dest); } catch { taken = false; }
   if (taken) throw new Error(`"${name}" already exists.`);
   await fs.rename(file, dest);
+  if (inProject(file) && inProject(dest)) ghQueue({ type: 'move', from: relInProject(file), to: relInProject(dest) }, true);
   return dest;
 });
 
@@ -266,6 +442,7 @@ ipcMain.handle('fs:move', async (_e, file, destDir) => {
     await fs.cp(file, dest, { recursive: true });
     await fs.rm(file, { recursive: true, force: true });
   }
+  if (inProject(file) && inProject(dest)) ghQueue({ type: 'move', from: relInProject(file), to: relInProject(dest) }, true);
   return dest;
 });
 
@@ -273,6 +450,7 @@ ipcMain.handle('fs:move', async (_e, file, destDir) => {
 ipcMain.handle('fs:delete', async (_e, file) => {
   if (typeof file !== 'string' || path.dirname(file) === file) throw new Error('Refusing to delete that.');
   await shell.trashItem(file);
+  if (inProject(file)) ghQueue({ type: 'delete', path: relInProject(file) }, true);
 });
 ipcMain.handle('fs:reveal', (_e, file) => { if (typeof file === 'string') shell.showItemInFolder(file); });
 
@@ -332,11 +510,24 @@ const checkOk = (cmd) =>
 // What the installer picker shows: each toolchain and whether it already works.
 ipcMain.handle('tools:list', () =>
   Promise.all(
-    TOOLCHAINS.map(async (t) => ({
-      id: t.id, name: t.name, covers: t.covers, size: t.size, installed: await checkOk(t.check),
+    TOOLCHAINS.filter((t) => !t.hidden).map(async (t) => ({
+      id: t.id, name: t.name, covers: t.covers, size: t.size, installed: await checkOk(t.check), removable: isInstalledHere(toolsDir(), t.id),
     }))
   )
 );
+
+// Removing a toolchain BZ Code downloaded. Ones that came from elsewhere on the computer are never touched.
+ipcMain.handle('tools:info', async (_e, id) => {
+  if (typeof id !== 'string' || !TOOLCHAINS.some((t) => t.id === id)) return { error: 'Unknown toolchain.' };
+  return { bytes: await dirSize(path.join(toolsDir(), id), id), dependents: dependentsOf(toolsDir(), id) };
+});
+ipcMain.handle('tools:remove', async (_e, id) => {
+  if (typeof id !== 'string' || !TOOLCHAINS.some((t) => t.id === id)) return { error: 'Unknown toolchain.' };
+  if (installingTools) return { error: 'An install is running. Wait for it to finish first.' };
+  if (child) return { error: 'Stop the running program first, then remove it.' };
+  try { await removeToolchain(toolsDir(), id); return { ok: true }; }
+  catch (e) { return { error: e.message }; }
+});
 
 let installingTools = false;
 ipcMain.handle('tools:install', async (_e, ids) => {
@@ -455,6 +646,90 @@ ipcMain.handle('run:start', async (_e, file) => {
   return { ok: true };
 });
 
+// ---------- Debugging ----------
+// A language opts in with "debug": "<kind>" in its language.json. The debugger itself comes with the app or
+// with the language's toolchain, so it works as soon as the language does.
+let dbgSession = null;
+const unsafePath = (p) => typeof p !== 'string' || /["`$%]/.test(p);
+
+ipcMain.handle('debug:start', async (_e, file, root, breakpoints) => {
+  if (child) return { error: 'Something is already running.' };
+  if (unsafePath(file) || unsafePath(root)) {
+    return { error: 'The file path contains a character unsafe for the shell ( " ` $ % ). Please rename it.' };
+  }
+  await reloadLanguages();
+  const lang = langFor(file);
+  if (!lang) return { error: `No language installed for "${extOf(file) || file}" files.` };
+  if (!lang.debug) return { error: `Debugging is not available for ${lang.name} yet.` };
+  const checkTpl = pick(lang.check);
+  if (checkTpl && !(await checkOk(checkTpl))) {
+    return { error: `${lang.name} toolchain not found (tried: ${checkTpl}).\n${lang.installHint || ''}` };
+  }
+  const spec = typeof lang.debug === 'string' ? { kind: lang.debug } : lang.debug;
+  // Make sure the debugger for this language is there. Ones that come with a language are fetched on demand.
+  if (spec.needs && !(await checkOk(spec.needs))) {
+    const helper = TOOLCHAINS.find((t) => t.helperFor && t.check === spec.needs);
+    if (helper && process.platform === 'win32' && process.arch === 'x64' && !installingTools) {
+      installingTools = true;
+      send('run:data', { kind: 'info', text: `Getting the ${lang.name} debugger (one time)…\n` });
+      try {
+        await installAll(toolsDir(), (id, text) => send('run:data', { kind: 'info', text: `${id}: ${text}\n` }), checkOk, [helper.id]);
+      } finally { installingTools = false; }
+    }
+    if (!(await checkOk(spec.needs))) {
+      return { error: `The ${lang.name} debugger was not found (tried: ${spec.needs}).\n${spec.hint || ''}` };
+    }
+  }
+  const bps = {};
+  for (const [f, lines] of Object.entries(breakpoints && typeof breakpoints === 'object' ? breakpoints : {})) {
+    if (unsafePath(f) || !Array.isArray(lines)) continue;
+    bps[f] = lines.map(Number).filter((n) => Number.isInteger(n) && n > 0).slice(0, 500);
+  }
+  // Python and Java cannot read files from inside the packaged app (app.asar), so copy the helpers out first.
+  let helperDir;
+  try {
+    helperDir = path.join(app.getPath('userData'), 'debug-helpers');
+    await fs.mkdir(helperDir, { recursive: true });
+    for (const f of ['dbg_py.py', 'DbgJava.java']) {
+      await fs.writeFile(path.join(helperDir, f), await fs.readFile(path.join(__dirname, 'debug', f)));
+    }
+  } catch (e) {
+    return { error: 'Could not prepare the debugger: ' + e.message };
+  }
+  try {
+    const session = await startDebug({
+      debug: lang.debug, file, root, breakpoints: bps, cwd: path.dirname(file), env: toolEnv(), isWin,
+      python: isWin ? 'python' : 'python3', node: 'node', adapter: path.join(helperDir, 'dbg_py.py'),
+      javaAdapter: path.join(helperDir, 'DbgJava.java'), tmpDir: os.tmpdir(),
+      onProc: (p) => { child = p; }, // so Stop works even while it is still building
+      emit: (ev) => send('debug:event', ev),
+      onOut: (kind, text) => send('run:data', { kind, text }),
+      onExit: (code) => {
+        dbgSession = null;
+        child = null;
+        send('debug:event', { event: 'ended' });
+        send('run:exit', code);
+      },
+    });
+    dbgSession = session;
+    child = session.proc;
+    return { ok: true };
+  } catch (e) {
+    child = null;
+    dbgSession = null;
+    return { error: e.message };
+  }
+});
+
+ipcMain.on('debug:cmd', (_e, name) => {
+  if (dbgSession && ['continue', 'next', 'stepIn', 'stepOut'].includes(name)) dbgSession.cmd(name);
+});
+ipcMain.on('debug:breakpoints', (_e, file, lines) => {
+  if (!dbgSession || unsafePath(file) || !Array.isArray(lines)) return;
+  dbgSession.setBreakpoints(file, lines.map(Number).filter((n) => Number.isInteger(n) && n > 0).slice(0, 500));
+});
+
+
 ipcMain.handle('run:stop', () => {
   if (!child) return;
   if (isWin) {
@@ -467,6 +742,146 @@ ipcMain.handle('run:stop', () => {
 ipcMain.on('run:stdin', (_e, text) => {
   if (child && child.stdin.writable) child.stdin.write(text);
 });
+
+// ---------- GitHub (sign in and publish the open folder) ----------
+let github = null;
+const gh = () => {
+  if (!github) {
+    const canEncrypt = () => { try { return safeStorage.isEncryptionAvailable(); } catch { return false; } };
+    github = createGithub({
+      dataDir: app.getPath('userData'),
+      encrypt: canEncrypt() ? (t) => safeStorage.encryptString(t).toString('base64') : null,
+      decrypt: (b) => safeStorage.decryptString(Buffer.from(b, 'base64')),
+      openExternal: (u) => { if (/^https:\/\/github\.com\//.test(u)) shell.openExternal(u); },
+    });
+  }
+  return github;
+};
+// Errors cross the bridge as plain objects so the page gets a clean message and a short code.
+const ghCall = async (fn) => {
+  try { return { ok: true, value: await fn() }; }
+  catch (e) { return { ok: false, error: e.message || String(e), code: e.code || '' }; }
+};
+ipcMain.handle('gh:status', () => ghCall(() => gh().status()));
+ipcMain.handle('gh:loginStart', (_e, clientId) => ghCall(() => gh().loginStart(clientId)));
+ipcMain.handle('gh:loginWait', () => ghCall(() => gh().loginWait()));
+ipcMain.handle('gh:loginCancel', () => { if (github) github.loginCancel(); });
+ipcMain.handle('gh:setToken', (_e, t) => ghCall(() => gh().setToken(t)));
+ipcMain.handle('gh:logout', () => ghCall(() => gh().logout()));
+ipcMain.handle('gh:plan', (_e, root) => ghCall(() => gh().plan(root)));
+ipcMain.handle('gh:listRepos', () => ghCall(() => gh().listRepos()));
+ipcMain.handle('gh:repoExists', (_e, name) => ghCall(() => gh().repoExists(name)));
+ipcMain.handle('gh:publish', (_e, opts) => ghCall(() => {
+  const o = opts && typeof opts === 'object' ? opts : {};
+  return gh().publish(
+    { root: o.root, mode: o.mode === 'existing' ? 'existing' : 'new', owner: o.owner, repo: o.repo, isPrivate: !!o.isPrivate, description: o.description, message: o.message, allowExisting: !!o.allowExisting, only: Array.isArray(o.only) ? o.only.filter((x) => typeof x === 'string').slice(0, 5000) : undefined },
+    (text) => send('gh:progress', text)
+  );
+}));
+// ----- opening a GitHub project -----
+const projectInfo = () => (ghProject ? { owner: ghProject.owner, repo: ghProject.repo, branch: ghProject.branch } : null);
+async function leaveProject(force) {
+  if (ghProject && ghPending.length) {
+    await ghFlush();
+    if (ghPending.length && !force) {
+      return { error: `Your latest changes have not reached GitHub yet (${ghLastError || 'no connection'}).` };
+    }
+  }
+  ghPending = [];
+  clearTimeout(ghTimer);
+  return {};
+}
+ipcMain.handle('gh:openRepo', async (_e, owner, repo) => {
+  if (typeof owner !== 'string' || typeof repo !== 'string' || !/^[A-Za-z0-9-]{1,39}$/.test(owner) || !/^[A-Za-z0-9._-]{1,100}$/.test(repo) || repo === '.' || repo === '..') {
+    return { ok: false, error: 'Pick a repository from the list.' };
+  }
+  const left = await leaveProject(false);
+  if (left.error) return { ok: false, error: left.error };
+  const root = path.join(projectsDir(), `${owner}__${repo}`);
+  const r = await ghCall(() => gh().openRepo({ owner, repo }, root, (text) => send('gh:progress', text)));
+  if (!r.ok) return r;
+  ghProject = { owner, repo, branch: r.value.branch, root };
+  return { ok: true, value: { root, name: `${owner}/${repo}`, project: projectInfo(), count: r.value.count, skipped: r.value.skipped, url: r.value.url } };
+});
+ipcMain.handle('gh:projectRestore', async (_e, rootDir, proj, local) => {
+  try {
+    if (!proj || typeof proj.owner !== 'string' || typeof proj.repo !== 'string' || typeof proj.branch !== 'string') return false;
+    const root = path.join(projectsDir(), `${proj.owner}__${proj.repo}`);
+    if (proj.linked === true && typeof rootDir === 'string' && rootDir) { // a folder on this computer linked to the repository
+      await fs.access(rootDir);
+      ghProject = { owner: proj.owner, repo: proj.repo, branch: proj.branch, root: rootDir, local: null };
+      ghPending = [];
+      return true;
+    }
+    if (path.resolve(rootDir || '') !== path.resolve(root)) return false;
+    await fs.access(root);
+    ghProject = { owner: proj.owner, repo: proj.repo, branch: proj.branch, root, local: null };
+    if (typeof local === 'string' && local) { try { await fs.access(local); ghProject.local = local; } catch { /* folder is gone */ } }
+    ghPending = [];
+    return true;
+  } catch { return false; }
+});
+ipcMain.handle('gh:projectClear', (_e, force) => leaveProject(!!force).then((r) => { if (!r.error) ghProject = null; return r; }));
+// Links a folder from this computer to a GitHub repository, so saving in it also updates GitHub.
+ipcMain.handle('gh:projectLink', async (_e, dir, owner, repo) => {
+  if (typeof dir !== 'string' || typeof owner !== 'string' || typeof repo !== 'string' || !/^[A-Za-z0-9-]{1,39}$/.test(owner) || !/^[A-Za-z0-9._-]{1,100}$/.test(repo)) return { ok: false, error: 'Unknown repository.' };
+  const left = await leaveProject(false);
+  if (left.error) return { ok: false, error: left.error };
+  const r = await ghCall(() => gh().repoBranch({ owner, repo }));
+  if (!r.ok) return r;
+  ghProject = { owner, repo, branch: r.value, root: dir, local: null };
+  ghPending = [];
+  return { ok: true, value: { owner, repo, branch: r.value } };
+});
+// ----- finding a public project and downloading it into a normal folder -----
+const needSignIn = async () => { const s = await gh().status(); return s.signedIn ? null : { ok: false, error: 'Sign in with GitHub first (button at the bottom left).' }; };
+ipcMain.handle('pub:search', async (_e, q) => (await needSignIn()) || ghCall(() => gh().searchPublic(q)));
+ipcMain.handle('pub:download', async (_e, owner, repo, folderName) => {
+  const blocked = await needSignIn();
+  if (blocked) return blocked;
+  if (typeof owner !== 'string' || typeof repo !== 'string' || !/^[A-Za-z0-9-]{1,39}$/.test(owner) || !/^[A-Za-z0-9._-]{1,100}$/.test(repo)) return { ok: false, error: 'Pick a project from the list.' };
+  const name = String(folderName || '').trim();
+  if (!name || name.length > 100 || /[<>:"/\\|?*\x00-\x1f]/.test(name) || /^\.+$/.test(name) || /[. ]$/.test(name) || /^(con|prn|aux|nul|com\d|lpt\d)(\..*)?$/i.test(name)) {
+    return { ok: false, error: 'That folder name cannot be used. Avoid slashes and these characters: < > : " | ? *' };
+  }
+  const r = await dialog.showOpenDialog(win, { properties: ['openDirectory', 'createDirectory'], title: `Where should the folder "${name}" be put?` });
+  if (r.canceled) return { ok: false, canceled: true };
+  const dest = path.join(r.filePaths[0], name);
+  const out = await ghCall(() => gh().openRepo({ owner, repo }, dest, (t) => send('gh:progress', t), { anon: true }));
+  if (!out.ok) return out;
+  return { ok: true, value: { dest, count: out.value.count, skipped: out.value.skipped } };
+});
+ipcMain.handle('gh:projectGet', () => projectInfo());
+ipcMain.handle('gh:syncNow', () => ghFlush().then(() => ({ pending: ghPending.length, error: ghLastError })));
+
+// "Save GitHub Projects to computer": keeps a second copy of the open project in a folder, updated on every save.
+async function copyInto(dest) {
+  await fs.mkdir(dest, { recursive: true });
+  await fs.cp(ghProject.root, dest, { recursive: true, force: true });
+}
+// Asks which folder (the copy goes in <chosen>/<repo>), copies the project there and starts mirroring.
+ipcMain.handle('gh:chooseLocal', async () => {
+  if (!ghProject) return null;
+  await ghFlush();
+  const r = await dialog.showOpenDialog(win, { properties: ['openDirectory', 'createDirectory'], title: `Where should ${ghProject.repo} be saved on this computer?` });
+  if (r.canceled) return null;
+  let dest = path.join(r.filePaths[0], ghProject.repo);
+  for (let i = 2; ; i++) {
+    try { await fs.access(dest); dest = path.join(r.filePaths[0], `${ghProject.repo}-${i}`); } catch { break; }
+  }
+  await ghMirrorChain;
+  await copyInto(dest);
+  ghProject.local = dest;
+  return { dest };
+});
+// Starts (a known folder, re-synced) or stops (null) the second copy.
+ipcMain.handle('gh:localSet', async (_e, dir) => {
+  if (!ghProject) return { ok: false };
+  if (!dir) { ghProject.local = null; return { ok: true }; }
+  try { await fs.access(dir); await ghMirrorChain; await copyInto(dir); ghProject.local = dir; return { ok: true }; }
+  catch { return { ok: false }; }
+});
+ipcMain.handle('gh:open', (_e, url) => { if (typeof url === 'string' && /^https:\/\/github\.com\//.test(url)) shell.openExternal(url); });
 
 // ---------- Desktop shortcut (built Windows app only) ----------
 // The first time BZ Code.exe runs, it puts a "BZ Code" shortcut on the desktop that points at the exe
