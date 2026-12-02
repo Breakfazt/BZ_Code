@@ -1,6 +1,6 @@
 {
   "name": "my-ide",
-  "version": "1.4.0",
+  "version": "1.7.0",
   "description": "A small local desktop IDE",
   "main": "main.js",
   "scripts": {

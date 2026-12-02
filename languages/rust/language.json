@@ -1,9 +1,18 @@
 {
   "id": "rust",
   "name": "Rust",
-  "extensions": [".rs"],
+  "extensions": [
+    ".rs"
+  ],
   "monacoLanguage": "rust",
   "check": "rustc --version",
   "run": "rustc \"${file}\" -o \"${out}\" && \"${out}\"",
-  "installHint": "Install Rust from https://rustup.rs"
+  "installHint": "Install Rust from https://rustup.rs",
+  "debug": {
+    "kind": "gdb",
+    "needs": "gdb --version",
+    "hint": "Rust is debugged with gdb, which comes with the C and C++ toolchain. Install that from Settings > Languages > Install toolchains.",
+    "build": "rustc -g \"${file}\" -o \"${out}\"",
+    "program": "${out}"
+  }
 }

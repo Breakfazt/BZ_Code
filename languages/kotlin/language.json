@@ -7,5 +7,11 @@
   "monacoLanguage": "kotlin",
   "check": "kotlinc -version",
   "run": "kotlinc \"${file}\" -include-runtime -d \"${out}.jar\" && java -jar \"${out}.jar\"",
-  "installHint": "Install the Kotlin compiler (https://kotlinlang.org/docs/command-line.html) and a JDK, and add both to PATH."
+  "installHint": "Install the Kotlin compiler (https://kotlinlang.org/docs/command-line.html) and a JDK, and add both to PATH.",
+  "debug": {
+    "kind": "jdi",
+    "build": "kotlinc \"${file}\" -include-runtime -d \"${tmp}.jar\"",
+    "classpath": "${tmp}.jar",
+    "main": "${Name}Kt"
+  }
 }

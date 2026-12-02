@@ -5,6 +5,7 @@
     ".py",
     ".pyw"
   ],
+  "debug": "python",
   "monacoLanguage": "python",
   "check": {
     "win32": "python --version",

@@ -1,9 +1,18 @@
 {
   "id": "go",
   "name": "Go",
-  "extensions": [".go"],
+  "extensions": [
+    ".go"
+  ],
   "monacoLanguage": "go",
   "check": "go version",
   "run": "go run \"${file}\"",
-  "installHint": "Install Go from https://go.dev/dl/"
+  "installHint": "Install Go from https://go.dev/dl/",
+  "debug": {
+    "kind": "delve",
+    "needs": "dlv version",
+    "hint": "The Go debugger (delve) is downloaded with Go. Install Go from Settings > Languages > Install toolchains, or run: go install github.com/go-delve/delve/cmd/dlv@latest",
+    "build": "go build -gcflags \"all=-N -l\" -o \"${out}\" \"${file}\"",
+    "program": "${out}"
+  }
 }

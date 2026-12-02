@@ -7,5 +7,12 @@
   "monacoLanguage": "csharp",
   "check": "dotnet --version",
   "run": "dotnet run \"${file}\"",
-  "installHint": "Install the .NET SDK 10 or newer from https://dotnet.microsoft.com/download (it can run a single .cs file)."
+  "installHint": "Install the .NET SDK 10 or newer from https://dotnet.microsoft.com/download (it can run a single .cs file).",
+  "debug": {
+    "kind": "netcoredbg",
+    "needs": "netcoredbg --version",
+    "hint": "The C# debugger (netcoredbg) is downloaded with C#. Install it from Settings > Languages > Install toolchains.",
+    "build": "dotnet build \"${file}\" -c Debug -o \"${tmp}_bin\"",
+    "program": "${tmp}_bin/${name}.dll"
+  }
 }

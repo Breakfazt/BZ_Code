@@ -1,9 +1,17 @@
 {
   "id": "java",
   "name": "Java",
-  "extensions": [".java"],
+  "extensions": [
+    ".java"
+  ],
   "monacoLanguage": "java",
   "check": "javac -version",
   "run": "java \"${file}\"",
-  "installHint": "Install a JDK (17 or newer) from https://adoptium.net and make sure javac is on your PATH."
+  "installHint": "Install a JDK (17 or newer) from https://adoptium.net and make sure javac is on your PATH.",
+  "debug": {
+    "kind": "jdi",
+    "build": "javac -g -d \"${tmp}_classes\" \"${file}\"",
+    "classpath": "${tmp}_classes",
+    "main": "${name}"
+  }
 }

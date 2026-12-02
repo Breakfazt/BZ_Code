@@ -1,9 +1,20 @@
 {
   "id": "cpp",
   "name": "C++",
-  "extensions": [".cpp", ".cc", ".cxx"],
+  "extensions": [
+    ".cpp",
+    ".cc",
+    ".cxx"
+  ],
   "monacoLanguage": "cpp",
   "check": "g++ --version",
   "run": "g++ \"${file}\" -o \"${out}\" && \"${out}\"",
-  "installHint": "Windows: install MSYS2 (https://www.msys2.org) and its mingw-w64 g++, then add it to PATH. Mac: run 'xcode-select --install'. Linux: install build-essential."
+  "installHint": "Windows: install MSYS2 (https://www.msys2.org) and its mingw-w64 g++, then add it to PATH. Mac: run 'xcode-select --install'. Linux: install build-essential.",
+  "debug": {
+    "kind": "gdb",
+    "needs": "gdb --version",
+    "hint": "The debugger (gdb) comes with the C and C++ toolchain. Reinstall it from Settings > Languages > Install toolchains, or install gdb yourself.",
+    "build": "g++ -g -O0 \"${file}\" -o \"${out}\"",
+    "program": "${out}"
+  }
 }
