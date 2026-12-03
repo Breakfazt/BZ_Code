@@ -496,9 +496,9 @@ const TUTORIAL = [
     <li>Good for things like <code>npm install</code>, <code>git</code>, or programs that need a lot of typing.</li>
     <li>Want Linux? Open <b>⚙ Settings → Ubuntu terminal…</b> to add a real Ubuntu command line next to it, or use it in place of the normal one. It is only installed if you choose it, and you can remove it again there.</li></ul>` },
   { title: 'AI assistant (optional)', body: `<ul>
-    <li>Open <b>⚙ Settings → AI assistant…</b> and press <b>Install</b>. BZ Code checks that your computer can run it first, and tells you what it is doing.</li>
+    <li>Open <b>⚙ Settings → AI</b> (a drop-down that holds all three AI items), choose <b>AI assistant…</b> and press <b>Install</b>. BZ Code checks that your computer can run it first, and tells you what it is doing.</li>
     <li>It runs only on your computer. Your code is never sent anywhere.</li>
-    <li>Two separate settings turn it on: <b>AI code completion</b> shows grey text after your cursor (press <kbd>Tab</kbd> to take it), and <b>AI code recommendations</b> adds an idea to the suggestion list. Both start off.</li>
+    <li>Two separate settings in that same drop-down turn it on: <b>AI code completion</b> shows grey text after your cursor (press <kbd>Tab</kbd> to take it), and <b>AI code recommendations</b> adds an idea to the suggestion list. Both start off.</li>
     <li>It only does these two things. Use <b>Check for AI updates</b> in the same menu to get a newer AI.</li></ul>` },
   { title: 'Updates', body: `<ul>
     <li>Each time BZ Code starts, it quietly checks GitHub for a newer version.</li>
