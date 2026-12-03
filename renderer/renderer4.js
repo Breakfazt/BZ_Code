@@ -54,10 +54,10 @@
   const WHATS_NEW = {
     '1.9.0': [
       { title: 'Optional AI assistant', body: `<ul>
-        <li>Open <b>⚙ Settings → AI assistant…</b> and press <b>Install</b>. It is not installed unless you choose it. Your computer is tested first, and you are told which size fits it.</li>
+        <li>Open <b>⚙ Settings → AI</b>, choose <b>AI assistant…</b> and press <b>Install</b>. It is not installed unless you choose it. Your computer is tested first, and you are told which size fits it.</li>
         <li>It runs only on your computer. Your code is never sent anywhere.</li></ul>` },
       { title: 'AI code completion and recommendations', body: `<ul>
-        <li>Two separate settings, both off until you turn them on:</li>
+        <li>Two separate settings in the same <b>AI</b> drop-down, both off until you turn them on:</li>
         <li><b>AI code completion</b> shows grey text after your cursor. Press <kbd>Tab</kbd> to take it.</li>
         <li><b>AI code recommendations</b> adds an idea to the suggestion list as you type.</li>
         <li>The AI is updated on its own, apart from BZ Code. Use <b>Check for AI updates</b> in the same menu.</li></ul>` },
