@@ -75,6 +75,9 @@ Only download releases from this repo's own Releases page.
 2. Click **Open Folder** and choose the folder with your code.
 3. To run code you need the language installed. Open **Settings > Languages...** and use **Install toolchains...** to pick Python, Node.js (JavaScript and TypeScript), Java, C/C++, C#, Rust, Go, Kotlin, PHP or Ruby. It downloads them for you, which needs an internet connection and several hundred MB of space for the bigger ones. Swift, Shell, Batch and PowerShell also work if you already have their tools installed (the **Language not found?** button shows how). HTML files open in your browser when you press Run, and CSS, JSON, XML, YAML, Markdown, SQL and text files are for editing.
 
+## The optional AI assistant
+BZ Code can add an AI that runs on your own computer. Open **Settings > AI > AI assistant...** and press **Install**. It is only installed if you choose it. The AI comes from its own project, so it can be updated without a new BZ Code: https://github.com/Breakfazt/BZ_AI
+
 ## Change the colors
 
 Open **Settings > Colors...** to pick a main and a secondary color from a palette, a color wheel or a hex code. **Reset to original colors** brings back purple and white.
