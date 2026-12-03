@@ -1,7 +1,7 @@
 # Breakfazt Code (BZ Code)
 
 A purple, VS Code-style desktop code editor built with Electron and Monaco.
-Runs code, has a built-in terminal, one-click language installer, code suggestions and error markers.
+Runs code, has a built-in terminal (with an optional Ubuntu terminal), updates itself, an optional on-device AI for code completion, one-click language installer, code suggestions and error markers.
 
 ## Just want the app?
 See [INSTALL.md](INSTALL.md) to download the ready-made Windows app from the Releases page. No Node.js needed.
