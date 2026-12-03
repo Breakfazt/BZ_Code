@@ -1,5 +1,8 @@
 const $ = (s) => document.querySelector(s);
 
+// Start reading the saved session right away, while the editor (the slowest part) is still loading.
+const sessionPromise = api.loadSession().catch(() => null);
+
 let monaco = null;
 let editor = null;
 let rootDir = null;
@@ -42,7 +45,7 @@ function applyColors() {
     monaco.editor.defineTheme('purple-night', monacoThemeData());
     monaco.editor.setTheme('purple-night');
   }
-  if (term) term.options.theme = { ...palette.term };
+  for (const t of termList()) if (t.term) t.term.options.theme = { ...palette.term };
 }
 
 // ---------- Monaco setup ----------
@@ -97,8 +100,10 @@ require(['vs/editor/editor.main'], (m) => {
     if (completionOn) editor.trigger('keyboard', 'editor.action.triggerSuggest', {});
   });
   registerCompletion();
+  registerAiProviders();
   restoreSession().then(() => { if (!tutorialSeen) showTutorialAsk(); });
-  refreshLanguages();
+  // Grammars and file types first (fast), then the slow "is it installed" checks in the background.
+  refreshLanguages(true).then(() => { languagesReady = refreshLanguages(); });
 });
 
 function setStatus(msg) { $('#status').textContent = msg; }
@@ -249,7 +254,7 @@ let persistTimer = null;
 function sessionData() {
   return {
     rootDir, active, files: [...openFiles.keys()], sidebarHidden, panelHidden, completion: completionOn,
-    tutorialSeen, colors, fontSize, wordWrap, autoSave, ghProject: ghProj, ghCopy, ghLocalDirs, ghSentDirs, recentFolders,
+    tutorialSeen, colors, fontSize, wordWrap, autoSave, ghProject: ghProj, ghCopy, ghLocalDirs, ghSentDirs, recentFolders, ubuntuMode, aiCompletion, aiRecs,
   };
 }
 // Saves the folder, open tabs and active file shortly after any change.
@@ -262,7 +267,7 @@ function persist() {
 async function restoreSession() {
   restoring = true;
   try {
-    const s = await api.loadSession();
+    const s = await sessionPromise;
     if (!s || typeof s !== 'object') return;
     if (typeof s.tutorialSeen === 'boolean') tutorialSeen = s.tutorialSeen;
     if (s.colors && typeof s.colors === 'object') {
@@ -278,6 +283,8 @@ async function restoreSession() {
     if (typeof s.wordWrap === 'boolean') wordWrap = s.wordWrap;
     if (typeof s.autoSave === 'boolean') autoSave = s.autoSave;
     if (typeof s.ghCopy === 'boolean') ghCopy = s.ghCopy;
+    aiCompletion = !!s.aiCompletion; aiRecs = !!s.aiRecs; // switched off again at start if the AI is not installed
+    if (['off', 'replace', 'add'].includes(s.ubuntuMode)) { ubuntuMode = s.ubuntuMode; applyUbuntuMode(); }
     if (Array.isArray(s.recentFolders)) recentFolders = s.recentFolders.filter((x) => x && typeof x.dir === 'string' && typeof x.name === 'string').slice(0, 3).map((x) => ({ dir: x.dir, name: x.name, gh: x.gh && typeof x.gh.owner === 'string' && typeof x.gh.repo === 'string' && typeof x.gh.branch === 'string' ? { owner: x.gh.owner, repo: x.gh.repo, branch: x.gh.branch, linked: x.gh.linked === true } : null }));
     if (s.ghSentDirs && typeof s.ghSentDirs === 'object') for (const [k, v] of Object.entries(s.ghSentDirs)) if (typeof v === 'string') ghSentDirs[k] = v;
     if (s.ghLocalDirs && typeof s.ghLocalDirs === 'object') for (const [k, v] of Object.entries(s.ghLocalDirs)) if (typeof v === 'string') ghLocalDirs[k] = v;
@@ -303,7 +310,9 @@ async function restoreSession() {
     }
 
     const files = Array.isArray(s.files) ? s.files.filter((f) => typeof f === 'string') : [];
-    for (const f of files) await openFile(f); // files that were deleted are skipped
+    // Read every file at once, then open them in order (files that were deleted are skipped).
+    const texts = await Promise.all(files.map((f) => api.readFile(f).catch(() => null)));
+    for (let i = 0; i < files.length; i++) if (texts[i] !== null) await openFile(files[i], texts[i]);
     if (typeof s.active === 'string' && openFiles.has(s.active)) activate(s.active);
   } finally {
     restoring = false;
@@ -342,12 +351,14 @@ function activate(p) {
   renderTabs();
 }
 
-async function openFile(p) {
+async function openFile(p, preloaded) {
   if (!monaco) return;
   if (openFiles.has(p)) return activate(p);
-  let text;
-  try { text = await api.readFile(p); }
-  catch (e) { return setStatus('Could not open ' + baseName(p) + ': ' + e.message); }
+  let text = preloaded;
+  if (typeof text !== 'string') {
+    try { text = await api.readFile(p); }
+    catch (e) { return setStatus('Could not open ' + baseName(p) + ': ' + e.message); }
+  }
   const model = monaco.editor.createModel(text, undefined, monaco.Uri.file(p));
   applyLanguage(model, p);
   openFiles.set(p, makeEntry(model, p));
@@ -669,8 +680,9 @@ api.onDebugEvent((ev) => {
 
 async function debugActive() {
   if (!active || running) return;
-  const lang = langForPath(active);
+  let lang = langForPath(active);
   if (!lang || !lang.debug) return setStatus(`Debugging is not available for ${lang ? lang.name : 'this kind of'} files yet.`);
+  if (lang.installed === undefined && languagesReady) { await languagesReady; lang = langForPath(active) || lang; } // the background check may still be running
   if (!lang.installed) return showLanguages(`${lang.name} is not installed yet. Install it here and the debugger turns on with it.`);
   showPanel('output');
   await saveAll();
@@ -753,8 +765,9 @@ function applyLanguage(model, p) {
   if (id) monaco.editor.setModelLanguage(model, id);
 }
 
-async function refreshLanguages() {
-  languages = await api.listLanguages();
+let languagesReady = null; // resolves once every language has been checked for being installed
+async function refreshLanguages(quick) {
+  languages = quick ? await api.listLanguagesFast() : await api.listLanguages();
   for (const lang of languages) {
     if (!lang.monarch) continue;
     try {
@@ -784,7 +797,6 @@ function showLanguages(msg) {
   $('#lang-msg').textContent = msg || '';
   const list = $('#lang-list');
   list.replaceChildren();
-
   const byId = new Map(languages.map((l) => [l.id, l]));
   const used = new Set();
   const groups = LANG_GROUPS.map(([title, ids]) => [title, ids.map((id) => byId.get(id)).filter(Boolean)]);
@@ -1002,93 +1014,134 @@ $('#how-own').addEventListener('click', async () => {
   showLanguages(r.error || `Installed ${r.name}.`);
 });
 
-// ---------- Bottom panel: Output / Terminal ----------
-let term = null;
-let fitAddon = null;
-let termId = null;
-let termStarted = false;
+// ---------- Bottom panel: Output / Terminal (and the optional Ubuntu terminal) ----------
+// Each terminal is one object: its xterm, its shell process and the parts of the page it lives in.
+// 'main' is the Terminal tab. 'ubuntu' is the extra Ubuntu tab (only used when it was added under Settings).
+let aiCompletion = false; // AI code completion setting
+let aiRecs = false;       // AI code recommendations setting
+let ubuntuMode = 'off'; // 'off', 'replace' (the Terminal tab runs Ubuntu) or 'add' (Ubuntu gets its own tab)
+const terminals = {
+  main: { key: 'main', name: 'terminal', view: '#view-terminal', host: '#term', tools: '#terminal-tools', term: null, fit: null, id: null, started: false,
+          shell: () => (ubuntuMode === 'replace' ? 'ubuntu' : $('#term-shell').value) },
+  ubuntu: { key: 'ubuntu', name: 'ubuntu', view: '#view-ubuntu', host: '#term-ubuntu', tools: '#ubuntu-tools', term: null, fit: null, id: null, started: false,
+            shell: () => 'ubuntu' },
+};
+const termList = () => Object.values(terminals);
 
 function showPanel(view) {
   setPanelHidden(false); // running code or clicking a tab should never leave you staring at nothing
   document.querySelectorAll('.ptab').forEach((b) => b.classList.toggle('active', b.dataset.view === view));
   $('#view-output').hidden = view !== 'output';
-  $('#view-terminal').hidden = view !== 'terminal';
   $('#view-debug').hidden = view !== 'debug';
   $('#debug-tools').hidden = view !== 'debug';
   $('#output-tools').hidden = view !== 'output';
-  $('#terminal-tools').hidden = view !== 'terminal';
-  if (view === 'terminal') openTerminal();
+  for (const t of termList()) {
+    $(t.view).hidden = view !== t.name;
+    $(t.tools).hidden = view !== t.name;
+    if (view === t.name) openTerm(t);
+  }
 }
 document.querySelectorAll('.ptab').forEach((b) => b.addEventListener('click', () => showPanel(b.dataset.view)));
 
-function fitTerminal() {
-  if (!term || $('#view-terminal').hidden) return;
-  try { fitAddon.fit(); } catch { return; }
-  if (termId != null) api.termResize(termId, term.cols, term.rows);
+function fitTerm(t) {
+  if (!t.term || $(t.view).hidden) return;
+  try { t.fit.fit(); } catch { return; }
+  if (t.id != null) api.termResize(t.id, t.term.cols, t.term.rows);
 }
+function fitTerminal() { termList().forEach(fitTerm); }
 
-async function startShell() {
-  termStarted = true;
+async function startShell(t) {
+  t.started = true;
   const r = await api.termCreate({
-    cols: term.cols, rows: term.rows, cwd: rootDir || null, shell: $('#term-shell').value,
+    key: t.key, cols: t.term.cols, rows: t.term.rows, cwd: rootDir || null, shell: t.shell(),
   });
   if (r.error) {
-    term.write('\x1b[31m' + r.error + '\x1b[0m\r\n');
-    termStarted = false;
+    t.term.write('\x1b[31m' + r.error + '\x1b[0m\r\n');
+    t.started = false;
     return;
   }
-  termId = r.id;
-  fitTerminal();
+  t.id = r.id;
+  fitTerm(t);
 }
 
-async function openTerminal() {
-  if (!term) {
+async function openTerm(t) {
+  if (!t.term) {
     // The UMD builds expose either the class itself or an object holding it.
     const Term = window.Terminal && (window.Terminal.Terminal || window.Terminal);
     const Fit = window.FitAddon && (window.FitAddon.FitAddon || window.FitAddon);
     if (typeof Term !== 'function' || typeof Fit !== 'function') {
-      $('#term').textContent = 'Terminal files are missing. Run "npm install" in the project folder, then restart.';
+      $(t.host).textContent = 'Terminal files are missing. Run "npm install" in the project folder, then restart.';
       return;
     }
-    const shells = await api.termShells();
-    for (const s of shells) {
-      const opt = document.createElement('option');
-      opt.value = s.id;
-      opt.textContent = s.name;
-      $('#term-shell').appendChild(opt);
+    if (t === terminals.main && !$('#term-shell').options.length) {
+      const shells = await api.termShells();
+      for (const s of shells) {
+        const opt = document.createElement('option');
+        opt.value = s.id;
+        opt.textContent = s.name;
+        $('#term-shell').appendChild(opt);
+      }
     }
-    term = new Term({
+    t.term = new Term({
       fontFamily: 'Consolas, "Courier New", monospace',
       fontSize,
       cursorBlink: true,
       theme: { ...palette.term },
     });
-    fitAddon = new Fit();
-    term.loadAddon(fitAddon);
-    term.open($('#term'));
-    term.onData((d) => { if (termId != null) api.termWrite(termId, d); });
+    t.fit = new Fit();
+    t.term.loadAddon(t.fit);
+    t.term.open($(t.host));
+    t.term.onData((d) => { if (t.id != null) api.termWrite(t.id, d); });
     let raf = 0;
-    new ResizeObserver(() => { cancelAnimationFrame(raf); raf = requestAnimationFrame(fitTerminal); })
-      .observe($('#view-terminal'));
+    new ResizeObserver(() => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => fitTerm(t)); })
+      .observe($(t.view));
   }
-  fitTerminal();
-  if (!termStarted) await startShell();
-  term.focus();
+  fitTerm(t);
+  if (!t.started) await startShell(t);
+  t.term.focus();
 }
 
 // Output arrives before the create call returns, so accept data while the id is still unknown.
-api.onTermData(({ id, data }) => { if (term && (termId === null || id === termId)) term.write(data); });
-api.onTermExit(({ id, code }) => {
-  if (!term || id !== termId) return;
-  term.write(`\r\n\x1b[90m[shell exited with code ${code}. Press Restart for a new one.]\x1b[0m\r\n`);
-  termId = null;
-  termStarted = false;
+api.onTermData(({ id, key, data }) => {
+  const t = terminals[key];
+  if (t && t.term && (t.id === null || id === t.id)) t.term.write(data);
 });
-$('#term-restart').addEventListener('click', async () => {
-  if (!term) return;
-  if (termId != null) { const old = termId; termId = null; await api.termKill(old); }
-  term.reset();
-  await startShell();
-  term.focus();
+api.onTermExit(({ id, key, code }) => {
+  const t = terminals[key];
+  if (!t || !t.term || id !== t.id) return;
+  t.term.write(`\r\n\x1b[90m[shell exited with code ${code}. Press Restart for a new one.]\x1b[0m\r\n`);
+  t.id = null;
+  t.started = false;
 });
-$('#term-shell').addEventListener('change', () => $('#term-restart').click());
+
+async function restartTerm(t) {
+  if (!t.term) return;
+  if (t.id != null) { const old = t.id; t.id = null; await api.termKill(old); }
+  t.term.reset();
+  await startShell(t);
+  t.term.focus();
+}
+// Ends a terminal's shell and blanks it. If it is on screen it starts fresh straight away.
+async function stopTerm(t) {
+  if (t.id != null) { const old = t.id; t.id = null; await api.termKill(old); }
+  t.started = false;
+  if (t.term) t.term.reset();
+  if (!$(t.view).hidden) openTerm(t);
+}
+$('#term-restart').addEventListener('click', () => restartTerm(terminals.main));
+$('#ubuntu-restart').addEventListener('click', () => restartTerm(terminals.ubuntu));
+$('#term-shell').addEventListener('change', () => restartTerm(terminals.main));
+
+// Applies the Ubuntu setting to the page: the Terminal tab becomes Ubuntu, or a separate Ubuntu tab appears, or neither.
+let appliedUbuntuMode = 'off';
+function applyUbuntuMode() {
+  const replace = ubuntuMode === 'replace', add = ubuntuMode === 'add';
+  document.querySelector('.ptab[data-view="terminal"]').textContent = replace ? 'UBUNTU' : 'TERMINAL';
+  $('#term-shell').hidden = replace;
+  $('#ptab-ubuntu').hidden = !add;
+  if (appliedUbuntuMode !== ubuntuMode) {
+    if ((appliedUbuntuMode === 'replace') !== replace) stopTerm(terminals.main); // it has to start the other kind of shell
+    if (!add) stopTerm(terminals.ubuntu);
+  }
+  appliedUbuntuMode = ubuntuMode;
+}
