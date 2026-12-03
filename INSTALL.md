@@ -71,7 +71,7 @@ Only download releases from this repo's own Releases page.
 
 ## First launch
 
-1. A welcome box offers a quick tour. Choose **Yes, show me**, or **No thanks** to skip it. You can reopen it any time under **Settings > Tutorial...**.
+1. A welcome box offers a quick tour. Choose **Yes, show me**, or **No thanks** to skip it. You can reopen it any time under **Settings > Tutorial...**. After each update, a short **What's new** tour shows once; replay it under **Settings > What's new...**.
 2. Click **Open Folder** and choose the folder with your code.
 3. To run code you need the language installed. Open **Settings > Languages...** and use **Install toolchains...** to pick Python, Node.js (JavaScript and TypeScript), Java, C/C++, C#, Rust, Go, Kotlin, PHP or Ruby. It downloads them for you, which needs an internet connection and several hundred MB of space for the bigger ones. Swift, Shell, Batch and PowerShell also work if you already have their tools installed (the **Language not found?** button shows how). HTML files open in your browser when you press Run, and CSS, JSON, XML, YAML, Markdown, SQL and text files are for editing.
 
