@@ -1,4 +1,4 @@
-// ---------- AI assistant menu (Settings > AI assistant...) and its two settings ----------
+// ---------- AI assistant menu (Settings > AI > AI assistant...) and its two settings ----------
 // Nothing is downloaded or started until you press Install. Reading the small "is it installed" note at start is the only thing done early.
 (function () {
   const box = $('#ai-modal');
@@ -128,4 +128,24 @@
 
   // At start: if the AI is not there (removed, or never installed) the two settings are forced off.
   setTimeout(refresh, 1500);
+})();
+
+// ---------- One "AI" drop-down in Settings that holds the three AI items ----------
+// The items keep their own ids and click handlers; this only groups them under one heading that opens and closes.
+(function () {
+  const items = ['mi-ai', 'mi-ai-complete', 'mi-ai-recs'].map((id) => $('#' + id));
+  const menu = $('#view-menu');
+  const head = document.createElement('button');
+  head.className = 'menu-item';
+  head.id = 'mi-ai-group';
+  head.innerHTML = '<span class="chk">▸</span><span class="mi-text"><span class="mi-label">AI</span><small class="mi-desc">The optional AI assistant that runs on your computer, and its code completion and code recommendations settings.</small></span>';
+  const sub = document.createElement('div');
+  sub.id = 'ai-sub';
+  sub.hidden = true;
+  items[0].parentNode.insertBefore(head, items[0]);
+  items[0].parentNode.insertBefore(sub, items[0]);
+  for (const it of items) sub.appendChild(it);
+  const set = (open) => { sub.hidden = !open; head.querySelector('.chk').textContent = open ? '▾' : '▸'; };
+  head.addEventListener('click', () => set(sub.hidden));
+  new MutationObserver(() => { if (menu.hidden) set(false); }).observe(menu, { attributes: true, attributeFilter: ['hidden'] }); // starts folded each time
 })();

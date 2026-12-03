@@ -79,3 +79,6 @@
 #wn-dots { display: flex; gap: 6px; margin: 16px 0 14px; }
 #wn-dots i { width: 8px; height: 8px; border-radius: 50%; background: var(--dot); }
 #wn-dots i.on { background: var(--purple-hi); }
+
+/* AI drop-down inside Settings */
+#ai-sub { margin: 0 0 2px 14px; padding-left: 4px; border-left: 2px solid var(--purple); }
