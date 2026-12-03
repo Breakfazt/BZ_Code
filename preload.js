@@ -91,6 +91,7 @@ contextBridge.exposeInMainWorld('api', {
   openLanguagesFolder: () => ipcRenderer.invoke('lang:openFolder'),
   listToolchains: () => ipcRenderer.invoke('tools:list'),
   makeShortcut: () => ipcRenderer.invoke('app:makeShortcut'),
+  appVersion: () => ipcRenderer.invoke('app:version'),
   onNotice: (cb) => ipcRenderer.on('app:notice', (_e, msg) => cb(msg)),
   updateCheck: () => ipcRenderer.invoke('update:check'),
   updateInstall: () => ipcRenderer.invoke('update:install'),
