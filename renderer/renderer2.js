@@ -194,8 +194,8 @@ function applyCompletionSetting() {
           snippetSuggestions: 'inline',
         }
       : {
-          quickSuggestions: false,
-          suggestOnTriggerCharacters: false,
+          quickSuggestions: aiRecs, // the AI recommendations (if turned on) are the only thing in the list
+          suggestOnTriggerCharacters: aiRecs,
           wordBasedSuggestions: 'off',
           parameterHints: { enabled: false },
           tabCompletion: 'off',
@@ -493,7 +493,16 @@ const TUTORIAL = [
   { title: 'Built-in terminal', body: `<ul>
     <li>Click the <b>Terminal</b> tab at the bottom for a real command line, like in VS Code.</li>
     <li>Use the dropdown to switch between Command Prompt and PowerShell. It opens in your project folder.</li>
-    <li>Good for things like <code>npm install</code>, <code>git</code>, or programs that need a lot of typing.</li></ul>` },
+    <li>Good for things like <code>npm install</code>, <code>git</code>, or programs that need a lot of typing.</li>
+    <li>Want Linux? Open <b>⚙ Settings → Ubuntu terminal…</b> to add a real Ubuntu command line next to it, or use it in place of the normal one. It is only installed if you choose it, and you can remove it again there.</li></ul>` },
+  { title: 'AI assistant (optional)', body: `<ul>
+    <li>Open <b>⚙ Settings → AI assistant…</b> and press <b>Install</b>. BZ Code checks that your computer can run it first, and tells you what it is doing.</li>
+    <li>It runs only on your computer. Your code is never sent anywhere.</li>
+    <li>Two separate settings turn it on: <b>AI code completion</b> shows grey text after your cursor (press <kbd>Tab</kbd> to take it), and <b>AI code recommendations</b> adds an idea to the suggestion list. Both start off.</li>
+    <li>It only does these two things. Use <b>Check for AI updates</b> in the same menu to get a newer AI.</li></ul>` },
+  { title: 'Updates', body: `<ul>
+    <li>Each time BZ Code starts, it quietly checks GitHub for a newer version.</li>
+    <li>If there is one, a window shows what is new. Choose <b>Update now</b> and BZ Code saves your files, installs it, and reopens by itself. Or choose Later.</li></ul>` },
   { title: 'Languages', body: `<ul>
     <li>Open <b>⚙ Settings → Languages…</b> to see which languages are ready to run.</li>
     <li>Missing one? Use the <b>one-click installer</b>. You can pick specific languages or choose all of them. Python, JavaScript/TypeScript, Java, C/C++, C#, Rust, Go, Kotlin, PHP and Ruby are included.</li>
@@ -659,6 +668,8 @@ function updateToggleButton() {
   $('#mi-complete .chk').textContent = completionOn ? '✓' : '';
   $('#mi-ghsave .chk').textContent = ghCopy ? '✓' : '';
   $('#mi-autosave .chk').textContent = autoSave ? '✓' : '';
+  $('#mi-ai-complete .chk').textContent = aiCompletion ? '✓' : '';
+  $('#mi-ai-recs .chk').textContent = aiRecs ? '✓' : '';
   $('#mi-wrap .chk').textContent = wordWrap ? '✓' : '';
   $('#mi-all-label').textContent = sidebarHidden && panelHidden ? 'Show both' : 'Hide both';
 }
@@ -671,7 +682,8 @@ function toggleFocus() {
 // ---------- Text size, word wrap and auto save ----------
 function applyView() {
   if (editor) editor.updateOptions({ fontSize, wordWrap: wordWrap ? 'on' : 'off' });
-  if (term) { term.options.fontSize = fontSize; fitTerminal(); }
+  for (const t of termList()) if (t.term) t.term.options.fontSize = fontSize;
+  fitTerminal();
   updateToggleButton();
 }
 function setFontSize(n) {
