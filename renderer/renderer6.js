@@ -26,6 +26,7 @@
   async function refresh() {
     try { st = await api.aiStatus(); } catch { st = { ready: false, canInstall: false, reason: 'Could not check the AI assistant.' }; }
     if (!st.ready) { aiCompletion = false; aiRecs = false; }
+    if (window.bzAiLayout) window.bzAiLayout(!!st.ready);
     updateToggleButton();
     if (editor) applyCompletionSetting();
     render();
@@ -138,13 +139,24 @@
   const head = document.createElement('button');
   head.className = 'menu-item';
   head.id = 'mi-ai-group';
-  head.innerHTML = '<span class="chk">▸</span><span class="mi-text"><span class="mi-label">AI</span><small class="mi-desc">The optional AI assistant that runs on your computer, and its code completion and code recommendations settings.</small></span>';
+  head.innerHTML = '<span class="chk">▸</span><span class="mi-text"><span class="mi-label">AI</span><small class="mi-desc">The optional AI assistant that runs on your computer. Once it is installed, its code completion and code recommendations settings show here too, together with Code suggestions.</small></span>';
   const sub = document.createElement('div');
   sub.id = 'ai-sub';
   sub.hidden = true;
   items[0].parentNode.insertBefore(head, items[0]);
   items[0].parentNode.insertBefore(sub, items[0]);
   for (const it of items) sub.appendChild(it);
+  // Until the AI is installed only "AI assistant…" shows here, and Code suggestions stays in the main list.
+  // Once it is installed, the two AI settings appear and Code suggestions moves in next to them.
+  const complete = $('#mi-complete');
+  const home = complete.nextSibling; // where Code suggestions lives until then
+  const abilities = [$('#mi-ai-complete'), $('#mi-ai-recs')];
+  window.bzAiLayout = (ready) => {
+    for (const b of abilities) b.hidden = !ready;
+    if (ready) sub.insertBefore(complete, abilities[0]);
+    else if (complete.parentNode !== home.parentNode) home.parentNode.insertBefore(complete, home);
+  };
+  window.bzAiLayout(false);
   const set = (open) => { sub.hidden = !open; head.querySelector('.chk').textContent = open ? '▾' : '▸'; };
   head.addEventListener('click', () => set(sub.hidden));
   new MutationObserver(() => { if (menu.hidden) set(false); }).observe(menu, { attributes: true, attributeFilter: ['hidden'] }); // starts folded each time

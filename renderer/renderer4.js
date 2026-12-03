@@ -60,6 +60,7 @@
         <li>Two separate settings in the same <b>AI</b> drop-down, both off until you turn them on:</li>
         <li><b>AI code completion</b> shows grey text after your cursor. Press <kbd>Tab</kbd> to take it.</li>
         <li><b>AI code recommendations</b> adds an idea to the suggestion list as you type.</li>
+        <li>Until the AI is installed, only <b>AI assistant…</b> shows. After you install it, <b>Code suggestions</b> moves into the <b>AI</b> drop-down too, next to the two AI settings.</li>
         <li>The AI is updated on its own, apart from BZ Code. Use <b>Check for AI updates</b> in the same menu.</li></ul>` },
       { title: "What's new tour", body: `<ul>
         <li>After every update, a short tour like this one shows what changed.</li>
