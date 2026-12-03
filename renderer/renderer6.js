@@ -93,6 +93,11 @@
     t.hidden = !t.hidden;
     $('#ai-learn').textContent = t.hidden ? 'Learn more' : 'Hide info';
   });
+  // "Learn more" shows where the AI comes from, with a link that opens the project page in the browser.
+  { const p = $('#ai-learn-text').lastElementChild, a = document.createElement('a');
+    a.href = '#'; a.textContent = 'github.com/Breakfazt/BZ_AI';
+    a.addEventListener('click', (e) => { e.preventDefault(); api.ghOpen('https://github.com/Breakfazt/BZ_AI'); });
+    p.append(' Project page: ', a); }
   $('#ai-install').addEventListener('click', () => start(() => api.aiInstall()));
   $('#ai-better').addEventListener('click', () => start(() => api.aiTryBetter()));
   $('#ai-update').addEventListener('click', async () => {
