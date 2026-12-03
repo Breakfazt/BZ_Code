@@ -99,6 +99,8 @@ function createUpdater({ app, ipcMain, shell, send, getWin }) {
   const canInstall = () => app.isPackaged && process.platform === 'win32';
   const failFile = () => path.join(app.getPath('userData'), 'update-failed.txt');
 
+  ipcMain.handle('app:version', () => app.getVersion()); // shown by the page's What's new tour
+
   ipcMain.handle('update:check', () => {
     if (!checking) checking = checkLatest(app.getVersion()).then((r) => { found = r; return r; }).catch(() => null);
     return checking.then((r) => (r ? { ...r, canInstall: canInstall() && !!r.asset } : null));
