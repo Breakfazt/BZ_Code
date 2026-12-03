@@ -65,3 +65,17 @@
 #ai-learn-text { max-height: 190px; overflow: auto; font-size: 12px; line-height: 1.5; padding: 8px 10px; border: 1px solid var(--purple); border-radius: 6px; }
 #ai-learn-text p { margin: 0 0 8px; }
 #ai-learn-text p:last-child { margin: 0; }
+
+/* What's new tour */
+#wn-modal { position: fixed; inset: 0; background: rgba(10,5,20,.75); display: flex; align-items: center; justify-content: center; z-index: 41; }
+#wn-modal[hidden] { display: none; }
+#wn-box { width: 520px; max-width: 92vw; background: var(--bg-side); border: 1px solid var(--purple); border-radius: 8px; padding: 20px 22px; box-shadow: 0 10px 40px rgba(0,0,0,.5); }
+#wn-box h3 { margin: 0 0 10px; color: var(--white); font-size: 18px; }
+#wn-body { line-height: 1.55; color: var(--text, #e9e4f5); }
+#wn-body ul { margin: 8px 0 0; padding-left: 20px; }
+#wn-body li { margin: 4px 0; }
+#wn-body kbd { background: var(--bg-deep); border: 1px solid var(--purple); border-radius: 3px; padding: 0 5px; font: 12px Consolas, monospace; }
+#wn-step { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--purple-hi); margin-bottom: 4px; }
+#wn-dots { display: flex; gap: 6px; margin: 16px 0 14px; }
+#wn-dots i { width: 8px; height: 8px; border-radius: 50%; background: var(--dot); }
+#wn-dots i.on { background: var(--purple-hi); }
