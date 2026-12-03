@@ -499,6 +499,7 @@ const TUTORIAL = [
     <li>Open <b>⚙ Settings → AI</b> (a drop-down that holds all three AI items), choose <b>AI assistant…</b> and press <b>Install</b>. BZ Code checks that your computer can run it first, and tells you what it is doing.</li>
     <li>It runs only on your computer. Your code is never sent anywhere.</li>
     <li>Two separate settings in that same drop-down turn it on: <b>AI code completion</b> shows grey text after your cursor (press <kbd>Tab</kbd> to take it), and <b>AI code recommendations</b> adds an idea to the suggestion list. Both start off.</li>
+    <li>The two settings only show up after the AI is installed. At that point <b>Code suggestions</b> moves into the <b>AI</b> drop-down next to them.</li>
     <li>It only does these two things. Use <b>Check for AI updates</b> in the same menu to get a newer AI.</li></ul>` },
   { title: 'Updates', body: `<ul>
     <li>Each time BZ Code starts, it quietly checks GitHub for a newer version.</li>
@@ -509,7 +510,7 @@ const TUTORIAL = [
     <li>Everything installs inside BZ Code, so nothing else on your computer changes.</li>
     <li>Swift, Shell, Batch and PowerShell are built in too, but need their own tools installed. <b>HTML</b> files open in your web browser when you press Run. CSS, JSON, XML, YAML, Markdown, SQL and text files are for editing only.</li></ul>` },
   { title: 'Code suggestions', body: `<ul>
-    <li>Turn it on under <b>⚙ Settings → Code suggestions</b>. It starts off.</li>
+    <li>Turn it on under <b>⚙ Settings → Code suggestions</b> (once the AI assistant is installed, it lives in <b>⚙ Settings → AI</b> instead). It starts off.</li>
     <li>It learns from the current file and the other code in your open folder, then suggests names as you type. Picking a function fills in its arguments, and <kbd>Tab</kbd> jumps between them.</li>
     <li>Type <code>self.</code> or an object name and a dot to see its methods. Short words like <code>for</code> or <code>def</code> offer ready-made templates.</li>
     <li><kbd>Ctrl</kbd>+<kbd>Space</kbd> opens suggestions manually. Everything stays on your computer.</li></ul>` },
