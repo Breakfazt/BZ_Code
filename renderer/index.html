@@ -27,6 +27,10 @@
           <button class="menu-item" id="mi-smaller"><span class="chk"></span><span class="mi-text"><span class="mi-label">Smaller text</span><small class="mi-desc">Makes the editor and terminal text smaller.</small></span><span class="key">Ctrl -</span></button>
           <div class="menu-sep"></div>
           <button class="menu-item" id="mi-langs"><span class="chk"></span><span class="mi-text"><span class="mi-label">Languages…</span><small class="mi-desc">See which languages are ready to run, and install the missing ones.</small></span></button>
+          <button class="menu-item" id="mi-ubuntu"><span class="chk"></span><span class="mi-text"><span class="mi-label">Ubuntu terminal…</span><small class="mi-desc">Use a real Ubuntu command line inside BZ Code, in place of the terminal or as a second one. Nothing is installed unless you choose it.</small></span></button>
+          <button class="menu-item" id="mi-ai"><span class="chk"></span><span class="mi-text"><span class="mi-label">AI assistant…</span><small class="mi-desc">An optional small AI that runs only on your computer. Your computer is tested before it is turned on.</small></span></button>
+          <button class="menu-item" id="mi-ai-complete"><span class="chk"></span><span class="mi-text"><span class="mi-label">AI code completion</span><small class="mi-desc">Finishes the line you are typing. Needs the AI assistant. Off by default.</small></span></button>
+          <button class="menu-item" id="mi-ai-recs"><span class="chk"></span><span class="mi-text"><span class="mi-label">AI code recommendations</span><small class="mi-desc">Adds AI ideas to the suggestion list as you type. Needs the AI assistant. Off by default.</small></span></button>
           <button class="menu-item" id="mi-colors"><span class="chk"></span><span class="mi-text"><span class="mi-label">Colors…</span><small class="mi-desc">Change the main and secondary colors of the whole app.</small></span></button>
           <button class="menu-item" id="mi-shortcut"><span class="chk"></span><span class="mi-text"><span class="mi-label">Create desktop shortcut</span><small class="mi-desc">Puts a BZ Code shortcut on your desktop.</small></span></button>
           <button class="menu-item" id="mi-ghsave" hidden><span class="chk"></span><span class="mi-text"><span class="mi-label">Save GitHub Projects to computer</span><small class="mi-desc">When checked, GitHub projects are also saved to a folder on this computer. Asks which folder once per project. Saving always goes to GitHub either way.</small></span></button>
@@ -86,6 +90,7 @@
             <div id="panel-tabs">
               <button class="ptab active" data-view="output">OUTPUT</button>
               <button class="ptab" data-view="terminal">TERMINAL</button>
+              <button class="ptab" data-view="ubuntu" id="ptab-ubuntu" hidden>UBUNTU</button>
               <button class="ptab" data-view="debug">DEBUG</button>
             </div>
             <div id="panel-tools">
@@ -99,6 +104,9 @@
               <span id="terminal-tools" hidden>
                 <select id="term-shell"></select>
                 <button id="term-restart">Restart</button>
+              </span>
+              <span id="ubuntu-tools" hidden>
+                <button id="ubuntu-restart">Restart</button>
               </span>
             </div>
           </div>
@@ -114,6 +122,9 @@
           </div>
           <div id="view-terminal" hidden>
             <div id="term"></div>
+          </div>
+          <div id="view-ubuntu" hidden>
+            <div id="term-ubuntu"></div>
           </div>
         </div>
       </div>
@@ -389,6 +400,70 @@
     </div>
   </div>
 
+  <div id="ai-modal" hidden>
+    <div id="ai-box">
+      <h3>AI assistant</h3>
+      <p class="sub">A small AI that runs only on your computer. It helps with code completion and code recommendations, and nothing else. It is optional, and your computer is tested before it is turned on.</p>
+      <div id="ai-state"></div>
+      <div id="ai-learn-text" hidden>
+        <p><b>Private:</b> it runs on your computer. Your code is never sent anywhere.</p>
+        <p><b>Two settings:</b> <i>AI code completion</i> finishes the line you are typing. <i>AI code recommendations</i> adds ideas to the suggestion list. Each can be turned on or off on its own in Settings. Both start off.</p>
+        <p><b>How it is chosen:</b> BZ Code tries the Standard size first. If your computer is too slow for it, it tries Lite. If your computer is very quick, it offers the Better size and tests it before switching.</p>
+        <p><b>Where it comes from:</b> it is downloaded from its own GitHub project, so it can be updated without a new BZ Code. Downloads are checked to make sure they were not damaged. It never runs the code it suggests.</p>
+      </div>
+      <div id="ai-work" hidden>
+        <div id="ai-line"><span id="ai-spin" hidden></span><span id="ai-text"></span></div>
+        <div id="ai-bar" hidden><div id="ai-fill"></div></div>
+      </div>
+      <div id="ai-ask" hidden>
+        <div id="ai-q"></div>
+        <div id="ai-answers" class="gh-buttons"></div>
+      </div>
+      <div id="ai-result"></div>
+      <div class="gh-buttons"><button id="ai-learn">Learn more</button><button id="ai-better" hidden>Try Better</button><button id="ai-update" hidden>Check for AI updates</button><button id="ai-doupdate" class="primary" hidden>Update AI</button><button id="ai-uninstall" hidden>Uninstall</button><button id="ai-install" class="primary" hidden>Install</button><button id="ai-stop" hidden>Stop</button><button id="ai-close">Close</button></div>
+    </div>
+  </div>
+  <div id="ub-modal" hidden>
+    <div id="ub-box">
+      <h3>Ubuntu terminal</h3>
+      <p class="sub">A real Ubuntu command line inside BZ Code. It runs through WSL, which is part of Windows. Nothing is installed unless you ask for it here.</p>
+      <div id="ub-state"></div>
+      <div id="ub-learn-text" hidden>
+        <p><b>What is it?</b> A real, full command-line Ubuntu, the same programs and <code>apt</code> package system as Ubuntu on a server. It runs inside Windows through WSL, and BZ Code just attaches its terminal to it.</p>
+        <p><b>Is it a server?</b> No. Nothing runs or listens for connections unless you install and start it yourself, and there is no desktop. If you do run something like a web server in it, you can usually open it from Windows at <code>localhost</code>.</p>
+        <p><b>Your files:</b> your Windows drives appear inside it under <code>/mnt/c/</code>, so Ubuntu can work on your BZ Code projects. Ubuntu's own files live in a separate disk image, so uninstalling Ubuntu deletes those but never your Windows files.</p>
+        <p><b>Good to know:</b> it needs Windows 10 or 11 with WSL, and the first start asks you to make a username and password. Some services that expect a full boot, such as ones managed by <code>systemd</code>, may behave differently. BZ Code checks Ubuntu for package updates when you use it.</p>
+      </div>
+      <div id="ub-now"></div>
+      <div id="ub-status"></div>
+      <div id="ub-choices">
+        <button id="ub-replace" class="primary" disabled>Replace the terminal</button>
+        <button id="ub-add" disabled>Add as a second terminal</button>
+      </div>
+      <div class="gh-buttons"><button id="ub-off" hidden>Go back to the normal terminal</button><button id="ub-learn">Learn more</button><button id="ub-updates" hidden>Check for updates</button><button id="ub-uninstall" hidden>Uninstall Ubuntu</button><button id="ub-install" hidden>Install Ubuntu</button><button id="ub-check" hidden>Check again</button><button id="ub-close">Close</button></div>
+    </div>
+  </div>
+
+  <div id="uu-modal" hidden>
+    <div id="uu-box">
+      <h3 id="uu-title">Ubuntu updates</h3>
+      <p class="sub" id="uu-sub"></p>
+      <div id="uu-list"></div>
+      <div id="uu-status"></div>
+      <div class="gh-buttons"><button id="uu-later">Not now</button><button id="uu-go" class="primary">Update Ubuntu</button></div>
+    </div>
+  </div>
+
+  <div id="up-modal" hidden>
+    <div id="up-box">
+      <h3 id="up-title">Update available</h3>
+      <p class="sub" id="up-sub"></p>
+      <div id="up-notes"></div>
+      <div id="up-status"></div>
+      <div class="gh-buttons"><button id="up-later">Not now</button><button id="up-page" hidden>Open download page</button><button id="up-go" class="primary">Update now</button></div>
+    </div>
+  </div>
+
   <script src="symbols.js"></script>
   <script src="colors.js"></script>
   <script src="snippets.js"></script>
@@ -400,5 +475,9 @@
   <script src="renderer.js"></script>
   <script src="renderer2.js"></script>
   <script src="renderer3.js"></script>
+  <script src="renderer4.js"></script>
+  <script src="renderer5.js"></script>
+  <script src="renderer6.js"></script>
+  <script src="renderer7.js"></script>
 </body>
 </html>
