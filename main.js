@@ -2,12 +2,15 @@ const { app, BrowserWindow, ipcMain, dialog, shell, safeStorage } = require('ele
 const path = require('path');
 const fs = require('fs/promises');
 const os = require('os');
-const { spawn, exec } = require('child_process');
+const { spawn, exec, execFile } = require('child_process');
 const { validLang, pick, fill, loadLanguages } = require('./langs');
 const { startDebug } = require('./debugger');
-const { TOOLCHAINS, withToolPath, installAll, isInstalledHere, dirSize, dependentsOf, removeToolchain } = require('./toolchains');
+const { TOOLCHAINS, withToolPath, installAll, isInstalledHere, dirSize, dependentsOf, removeToolchain, download: dlFile, extractZip: unzipFile } = require('./toolchains');
 const { extractSymbols, extractClasses } = require('./renderer/symbols.js');
 const { createGithub } = require('./github');
+const { createUpdater } = require('./updater');
+const { createAI } = require('./ai');
+const ubuntuPkgs = require('./ubuntu');
 
 // Lets Windows group the window and pin it to the taskbar under our own identity.
 app.setAppUserModelId('com.breakfazt.code');
@@ -35,6 +38,7 @@ function createWindow() {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
       nodeIntegration: false,
+      spellcheck: false, // not needed in a code editor, and skipping it saves startup work
     },
   });
   win.setMenuBarVisibility(false);
@@ -334,8 +338,13 @@ ipcMain.handle('index:file', async (_e, file) => {
 });
 
 // ---------- Terminal (real shell through a pseudo-terminal) ----------
+// The terminal library is a native module, so it is only loaded the first time a terminal is opened (faster start).
 let ptyLib = null;
-try { ptyLib = require('@lydell/node-pty'); } catch { /* shown to the user when they open the tab */ }
+let ptyTried = false;
+function getPty() {
+  if (!ptyTried) { ptyTried = true; try { ptyLib = require('@lydell/node-pty'); } catch { /* shown to the user when they open the tab */ } }
+  return ptyLib;
+}
 const terms = new Map();
 let nextTermId = 1;
 
@@ -348,27 +357,105 @@ const SHELLS = isWin
 
 ipcMain.handle('term:shells', () => SHELLS.map(({ id, name }) => ({ id, name })));
 
+// ---------- Ubuntu terminal (Windows only: Ubuntu runs through WSL) ----------
+// Nothing is installed or started unless the person turns it on under Settings > Ubuntu terminal.
+// Finds an installed Ubuntu in WSL and returns its name, or null when there is none.
+function findUbuntu() {
+  return new Promise((resolve) => {
+    if (!isWin) return resolve(null);
+    const wsl = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'wsl.exe');
+    execFile(wsl, ['-l', '-q'], { encoding: 'buffer', timeout: 6000, windowsHide: true }, (err, out) => {
+      if (err || !out) return resolve(null);
+      // wsl.exe prints its list as UTF-16.
+      const names = out.toString('utf16le').replace(/\uFEFF|\0/g, '').split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
+      const ubuntu = names.filter((n) => /^ubuntu/i.test(n));
+      resolve(ubuntu.find((n) => n.toLowerCase() === 'ubuntu') || ubuntu[0] || null);
+    });
+  });
+}
+ipcMain.handle('ubuntu:status', async () => {
+  if (!isWin) return { available: false, canInstall: false, reason: 'The Ubuntu terminal is only available on Windows. It runs Ubuntu through WSL.' };
+  const distro = await findUbuntu();
+  return distro
+    ? { available: true, canInstall: false, distro }
+    : { available: false, canInstall: true, reason: 'Ubuntu is not installed on this computer yet.' };
+});
+// Package updates inside Ubuntu. Checking starts Ubuntu in the background, so the page only asks when Ubuntu is in use.
+const wslExe = () => path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'wsl.exe');
+let ubuntuBusy = false;
+ipcMain.handle('ubuntu:checkUpdates', async () => {
+  if (ubuntuBusy) return { error: 'Ubuntu is busy with another task.' };
+  const distro = await findUbuntu();
+  if (!distro) return { error: 'Ubuntu is not installed.' };
+  ubuntuBusy = true;
+  try {
+    const r = await ubuntuPkgs.checkUpdates(wslExe(), distro);
+    return r.offline ? { error: 'Could not reach Ubuntu\'s update servers. Check your internet connection.' } : { ok: true, distro, count: r.count, names: r.names };
+  } catch (e) { return { error: 'Could not check Ubuntu for updates: ' + e.message }; }
+  finally { ubuntuBusy = false; }
+});
+ipcMain.handle('ubuntu:update', async () => {
+  if (ubuntuBusy) return { error: 'Ubuntu is busy with another task.' };
+  const distro = await findUbuntu();
+  if (!distro) return { error: 'Ubuntu is not installed.' };
+  ubuntuBusy = true;
+  try {
+    await ubuntuPkgs.updateAll(wslExe(), distro, (line) => send('ubuntu:progress', line));
+    return { ok: true };
+  } catch (e) { return { error: e.message }; }
+  finally { ubuntuBusy = false; }
+});
+
+// Removes the Ubuntu in WSL and everything saved inside it. Windows files and BZ Code projects are not touched.
+ipcMain.handle('ubuntu:uninstall', async () => {
+  const distro = await findUbuntu();
+  if (!distro) return { error: 'Ubuntu is not installed.' };
+  const wsl = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'wsl.exe');
+  return new Promise((resolve) => {
+    execFile(wsl, ['--unregister', distro], { timeout: 90000, windowsHide: true }, (err) =>
+      resolve(err ? { error: 'Could not remove Ubuntu: ' + err.message } : { ok: true, distro }));
+  });
+});
+// Opens a normal console window that installs Ubuntu. Windows asks for permission and may need a restart afterwards.
+ipcMain.handle('ubuntu:install', () => {
+  if (!isWin) return { error: 'Only available on Windows.' };
+  try {
+    spawn('cmd.exe', ['/c', 'start "BZ Code - Installing Ubuntu" cmd /k wsl --install -d Ubuntu'], { detached: true, stdio: 'ignore', windowsVerbatimArguments: true }).unref();
+    return { ok: true };
+  } catch (e) { return { error: 'Could not start the installer: ' + e.message }; }
+});
+
 ipcMain.handle('term:create', async (_e, opts) => {
-  if (!ptyLib) {
+  if (!getPty()) {
     return { error: 'Terminal support is not installed.\r\nRun this in the project folder, then restart:\r\n  npm install' };
   }
   const o = opts || {};
-  const shell = SHELLS.find((s) => s.id === o.shell) || SHELLS[0];
+  const key = typeof o.key === 'string' ? o.key.slice(0, 20) : ''; // which terminal in the page asked, so output goes to the right one
   let cwd = os.homedir();
+  let haveCwd = false;
   if (typeof o.cwd === 'string') {
-    try { if ((await fs.stat(o.cwd)).isDirectory()) cwd = o.cwd; } catch { /* use home */ }
+    try { if ((await fs.stat(o.cwd)).isDirectory()) { cwd = o.cwd; haveCwd = true; } } catch { /* use home */ }
+  }
+  let file, args, env;
+  if (o.shell === 'ubuntu') {
+    const distro = await findUbuntu();
+    if (!distro) return { error: 'Ubuntu is not installed.\r\nOpen Settings > Ubuntu terminal to install it.' };
+    file = 'wsl.exe';
+    args = ['-d', distro, '--cd', haveCwd ? cwd : '~']; // starts in the open folder (or Ubuntu's home)
+    env = { ...process.env };
+  } else {
+    const shell = SHELLS.find((s) => s.id === o.shell) || SHELLS[0];
+    file = shell.file; args = shell.args;
+    env = toolEnv(); // same environment as Run, so Python, Java, gcc and friends installed by the IDE work here too
   }
   const size = (n, d) => (Number.isInteger(n) && n > 0 && n < 1000 ? n : d);
   try {
-    // Same environment as Run, so Python, Java, gcc and friends installed by the IDE work here too.
-    const p = ptyLib.spawn(shell.file, shell.args, {
-      name: 'xterm-256color', cols: size(o.cols, 80), rows: size(o.rows, 24), cwd, env: toolEnv(),
-    });
+    const p = ptyLib.spawn(file, args, { name: 'xterm-256color', cols: size(o.cols, 80), rows: size(o.rows, 24), cwd, env });
     const id = nextTermId++;
     terms.set(id, p);
-    p.onData((data) => { if (terms.get(id) === p) send('term:data', { id, data }); });
+    p.onData((data) => { if (terms.get(id) === p) send('term:data', { id, key, data }); });
     p.onExit(({ exitCode }) => {
-      if (terms.get(id) === p) { terms.delete(id); send('term:exit', { id, code: exitCode }); }
+      if (terms.get(id) === p) { terms.delete(id); send('term:exit', { id, key, code: exitCode }); }
     });
     return { id };
   } catch (e) {
@@ -546,6 +633,11 @@ ipcMain.handle('tools:install', async (_e, ids) => {
 });
 
 // Returns every language manifest plus whether its toolchain is installed.
+// Just the languages (grammar, file endings, run commands): no slow "is it installed" checks. Used at startup.
+ipcMain.handle('lang:listFast', async () => {
+  await reloadLanguages();
+  return languages;
+});
 ipcMain.handle('lang:list', async () => {
   await reloadLanguages();
   return Promise.all(
@@ -924,9 +1016,13 @@ async function firstRunShortcut() {
 }
 
 app.whenReady().then(async () => {
+  const updater = createUpdater({ app, ipcMain, shell, send, getWin: () => win }); // checks GitHub for a newer release
+  const ai = createAI({ app, ipcMain, send, download: dlFile, extractZip: unzipFile }); // optional AI assistant
+  app.on('before-quit', () => { ai.stopServer(); });
+  createWindow();   // the window opens first, and the languages load while it starts
   await reloadLanguages();
-  createWindow();
   firstRunShortcut().catch(() => {});
+  win.webContents.once('did-finish-load', () => setTimeout(() => updater.reportFailedUpdate(), 2000));
 });
 app.on('window-all-closed', () => {
   for (const p of terms.values()) {
