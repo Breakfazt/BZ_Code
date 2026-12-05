@@ -271,6 +271,29 @@ function createAI({ app, ipcMain, send, download, extractZip, deps = {} }) {
     return String(j.content || '').split('\n').slice(0, rec ? 1 : 8).join('\n').trimEnd();
   }
 
+  // Chat with the local AI (the same program that does suggestions). It starts on the first message and stops after 5 quiet minutes.
+  async function chat({ messages, context }) {
+    const s = await ensureServer();
+    clearTimeout(idleTimer);
+    idleTimer = setTimeout(() => { stopServer(); }, 5 * 60 * 1000);
+    // The small local models are tuned to finish code, not to hold a chat, so the chat is written as a plain
+    // question-and-answer page for them to continue. Without this they repeat the question and invent extra turns.
+    let prompt = 'Below, a programmer asks questions and an expert coding assistant gives short, correct answers. Whenever the assistant writes code it puts it inside ``` fenced code blocks.\n\n';
+    if (context) prompt += `The programmer has this file open (${String(context.name || '').slice(0, 120)}):\n\`\`\`\n${String(context.text || '').slice(0, 3000)}\n\`\`\`\n\n`;
+    for (const m of (Array.isArray(messages) ? messages.slice(-8) : [])) prompt += (m.role === 'user' ? '### Question:\n' : '### Answer:\n') + String(m.content).slice(0, 2500) + '\n\n';
+    prompt += '### Answer:\n';
+    const r = await fetch(`http://127.0.0.1:${s.port}/completion`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ prompt, n_predict: 700, temperature: 0.2, repeat_penalty: 1.15, cache_prompt: true, stop: ['### Question', '### Answer', '\n###', '<|im_end|>', '<|im_start|>', '<|endoftext|>', '<|file_sep|>'] }),
+      signal: AbortSignal.timeout(180000),
+    });
+    if (!r.ok) throw new Error('The local AI did not answer.');
+    const j = await r.json();
+    let t = String((j && j.content) || '').replace(/<\|[a-z_]+\|>[\s\S]*$/i, '').trim();
+    if ((t.match(/```/g) || []).length % 2) t += '\n```';   // close a code block that was cut off
+    return t || 'The local AI gave an empty answer.';
+  }
+
   async function run(fn) {
     if (busy) return { ok: false, text: 'The AI assistant is already busy.' };
     busy = true; cancelled = false;
@@ -291,6 +314,15 @@ function createAI({ app, ipcMain, send, download, extractZip, deps = {} }) {
       name: st && st.tier ? plan.TIERS[st.tier].name : null,
       canInstall: pre.ok, reason: pre.ok ? '' : pre.reason, busy,
       canTryBetter: !!(st && st.ready && st.tier === 'standard' && plan.betterWorthOffering(st.ms, totalGB()).offer),
+      canTryBetterAnyway: !!(st && st.ready && st.tier === 'standard' && totalGB() >= plan.MIN_RAM_BETTER_GB),
+      betterReason: (() => {
+        if (!st || !st.ready) return 'Install the local AI first. Your computer is checked for Better after that.';
+        if (st.tier === 'better') return 'The Better AI is already installed.';
+        if (st.tier === 'lite') return 'Your computer needed the smaller Lite AI, so it is not quick enough for the Better AI.';
+        if (totalGB() < plan.MIN_RAM_BETTER_GB) return `Your computer has about ${totalGB().toFixed(0)} GB of memory. The Better AI needs more than that, so it is not offered.`;
+        if (!plan.betterWorthOffering(st.ms, totalGB()).offer) return `Your memory is plenty (${totalGB().toFixed(0)} GB), but speed is what decides. The Standard AI took about ${st.ms} ms per suggestion here, and Better is about five times bigger, so it would probably feel slow. You can still try it: BZ Code downloads it, tests it for real and asks before switching.`;
+        return '';
+      })(),
     };
   });
   ipcMain.handle('ai:install', () => run(install));
@@ -301,6 +333,7 @@ function createAI({ app, ipcMain, send, download, extractZip, deps = {} }) {
     if (!man.models.better) return { ok: false, text: 'The Better AI is not available yet.' };
     return offerBetter(man, st.ms, 'Standard is already working.');
   }));
+  ipcMain.handle('ai:chat', async (_e, o) => { try { return { ok: true, text: await chat(o || {}) }; } catch (e) { return { ok: false, error: e.message === 'not installed' ? 'The local AI is not installed.' : e.message === 'busy' ? 'The local AI is busy with an install. Try again in a moment.' : e.message }; } });
   ipcMain.handle('ai:complete', async (_e, o) => { try { return { text: await complete(o || {}) }; } catch (e) { return { text: '', error: e.message }; } });
 
   // ---- updating the AI separately from BZ Code ----
@@ -334,7 +367,7 @@ function createAI({ app, ipcMain, send, download, extractZip, deps = {} }) {
     return { ok: true, text: 'The AI assistant was removed and its files were deleted.' };
   });
 
-  return { stopServer, complete };
+  return { stopServer, complete, chat };
 }
 
 const mb = (n) => (n >= 1e9 ? (n / 1e9).toFixed(1) + ' GB' : Math.round((n || 0) / 1e6) + ' MB');
