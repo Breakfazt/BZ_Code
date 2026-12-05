@@ -342,7 +342,10 @@ function updateAccount(st) {
   btn.classList.toggle('signed-in', acctSignedIn);
   $('#acct-name').textContent = acctSignedIn ? (st.login || 'GitHub') : 'Sign in with GitHub';
   btn.title = acctSignedIn ? 'Your GitHub account. Click to save this folder to GitHub.' : 'Sign in with GitHub';
-  $('#acct-caret').hidden = !acctSignedIn;
+  $('#acct-caret').hidden = true;
+  $('#acct-dot').hidden = !acctSignedIn;
+  $('#acct-who').hidden = !acctSignedIn;
+  $('#acct-who').textContent = acctSignedIn ? `Signed in as ${st.login || 'GitHub'}` : '';
   if (acctSignedIn && st.avatar) { pfp.src = st.avatar; pfp.hidden = false; } else { pfp.hidden = true; pfp.removeAttribute('src'); }
   if (!acctSignedIn) $('#acct-menu').hidden = true;
   $('#mi-ghsave').hidden = !acctSignedIn;
@@ -526,15 +529,16 @@ api.onClosing(async () => {
 const viewMenu = $('#view-menu');
 const closeViewMenu = () => { viewMenu.hidden = true; };
 $('#btn-view').addEventListener('click', () => { viewMenu.hidden = !viewMenu.hidden; });
-$('#mi-sidebar').addEventListener('click', () => { setSidebarHidden(!sidebarHidden); closeViewMenu(); });
-$('#mi-panel').addEventListener('click', () => { setPanelHidden(!panelHidden); closeViewMenu(); });
-$('#mi-all').addEventListener('click', () => { toggleFocus(); closeViewMenu(); });
-$('#mi-complete').addEventListener('click', () => { setCompletion(!completionOn); closeViewMenu(); });
-$('#mi-autosave').addEventListener('click', () => { setAutoSave(!autoSave); closeViewMenu(); });
-$('#mi-wrap').addEventListener('click', () => { wordWrap = !wordWrap; applyView(); persist(); setStatus(wordWrap ? 'Word wrap on' : 'Word wrap off'); closeViewMenu(); });
-$('#mi-bigger').addEventListener('click', () => { setFontSize(fontSize + 1); closeViewMenu(); });
-$('#mi-smaller').addEventListener('click', () => { setFontSize(fontSize - 1); closeViewMenu(); });
+$('#mi-sidebar').addEventListener('click', () => { setSidebarHidden(!sidebarHidden); });
+$('#mi-panel').addEventListener('click', () => { setPanelHidden(!panelHidden); });
+$('#mi-complete').addEventListener('click', () => { setCompletion(!completionOn); });
+$('#mi-autosave').addEventListener('click', () => { setAutoSave(!autoSave); });
+$('#mi-wrap').addEventListener('click', () => { wordWrap = !wordWrap; applyView(); persist(); setStatus(wordWrap ? 'Word wrap on' : 'Word wrap off'); });
+$('#mi-bigger').addEventListener('click', () => { setFontSize(fontSize + 1); });
+$('#mi-smaller').addEventListener('click', () => { setFontSize(fontSize - 1); });
 $('#mi-find').addEventListener('click', () => { closeViewMenu(); showSearch(); });
+// The menu stays open while you switch things on and off. It closes when you click outside it, click the gear again,
+// or choose an item that opens a window of its own.
 // Capture phase, so clicking inside the editor or terminal (which swallow events) still closes it.
 document.addEventListener('mousedown', (e) => {
   if (!e.target.closest('#view-menu-wrap')) closeViewMenu();
@@ -1004,7 +1008,7 @@ function closeColors() { $('#colors-modal').hidden = true; if (editor) editor.fo
   }
 
   $('#col-reset').addEventListener('click', () => {
-    colors = { main: CT.DEFAULTS.main, secondary: CT.DEFAULTS.secondary };
+    colors = { ...BZThemes.defaults(theme) }; themeColors[theme] = colors;
     applyColors();
     persist();
     refreshColorsUI();
@@ -1022,5 +1026,3 @@ $('#mi-shortcut').addEventListener('click', async () => {
   const r = await api.makeShortcut();
   setStatus(r.message);
 });
-
-refreshAccount();
