@@ -10,7 +10,12 @@ const { extractSymbols, extractClasses } = require('./renderer/symbols.js');
 const { createGithub } = require('./github');
 const { createUpdater } = require('./updater');
 const { createAI } = require('./ai');
+const { createAiChat } = require('./aichat');
+const { createMcp } = require('./mcp');
+const { createVm } = require('./vm');
 const ubuntuPkgs = require('./ubuntu');
+let mcpRef = null;
+const fs0 = require('fs');
 
 // Lets Windows group the window and pin it to the taskbar under our own identity.
 app.setAppUserModelId('com.breakfazt.code');
@@ -354,8 +359,19 @@ const SHELLS = isWin
       { id: 'powershell', name: 'PowerShell', file: 'powershell.exe', args: ['-NoLogo'] },
     ]
   : [{ id: 'default', name: path.basename(process.env.SHELL || 'bash'), file: process.env.SHELL || '/bin/bash', args: [] }];
+// extra shells that are only listed when they are really installed
+if (isWin) {
+  const pf = [process.env.ProgramFiles, process.env['ProgramFiles(x86)']].filter(Boolean);
+  for (const base of pf) {
+    const gb = path.join(base, 'Git', 'bin', 'bash.exe');
+    if (!SHELLS.some((s) => s.id === 'gitbash') && fs0.existsSync(gb)) SHELLS.push({ id: 'gitbash', name: 'Git Bash', file: gb, args: ['--login', '-i'] });
+    const p7 = path.join(base, 'PowerShell', '7', 'pwsh.exe');
+    if (!SHELLS.some((s) => s.id === 'pwsh') && fs0.existsSync(p7)) SHELLS.push({ id: 'pwsh', name: 'PowerShell 7', file: p7, args: ['-NoLogo'] });
+  }
+}
 
 ipcMain.handle('term:shells', () => SHELLS.map(({ id, name }) => ({ id, name })));
+ipcMain.handle('term:sshAvailable', () => new Promise((res) => { require('child_process').execFile(isWin ? 'where' : 'which', ['ssh'], { windowsHide: true }, (e) => res(!e)); }));
 
 // ---------- Ubuntu terminal (Windows only: Ubuntu runs through WSL) ----------
 // Nothing is installed or started unless the person turns it on under Settings > Ubuntu terminal.
@@ -437,7 +453,12 @@ ipcMain.handle('term:create', async (_e, opts) => {
     try { if ((await fs.stat(o.cwd)).isDirectory()) { cwd = o.cwd; haveCwd = true; } } catch { /* use home */ }
   }
   let file, args, env;
-  if (o.shell === 'ubuntu') {
+  if (o.shell === 'ssh') {
+    // a terminal connected to a server over SSH (the ssh program that comes with Windows 10 and 11)
+    const host = String(o.host || ''), port = parseInt(o.port, 10) || 22;
+    if (!/^[A-Za-z0-9._-]{1,64}@[A-Za-z0-9.-]{1,253}$|^[A-Za-z0-9.-]{1,253}$/.test(host) || host.startsWith('-')) return { error: 'That server address does not look right. Use user@host.' };
+    file = isWin ? 'ssh.exe' : 'ssh'; args = ['-p', String(Math.max(1, Math.min(65535, port))), host]; env = { ...process.env };
+  } else if (o.shell === 'ubuntu') {
     const distro = await findUbuntu();
     if (!distro) return { error: 'Ubuntu is not installed.\r\nOpen Settings > Ubuntu terminal to install it.' };
     file = 'wsl.exe';
@@ -1018,7 +1039,35 @@ async function firstRunShortcut() {
 app.whenReady().then(async () => {
   const updater = createUpdater({ app, ipcMain, shell, send, getWin: () => win }); // checks GitHub for a newer release
   const ai = createAI({ app, ipcMain, send, download: dlFile, extractZip: unzipFile }); // optional AI assistant
-  app.on('before-quit', () => { ai.stopServer(); });
+  // computer stats for the bar at the bottom (CPU use since the last look, memory in use, how full the disk is)
+  { const os = require('os'); let last = os.cpus();
+    ipcMain.handle('sys:stats', async () => {
+      const now = os.cpus(); let idle = 0, total = 0;
+      now.forEach((c, i) => { const p = last[i] || c; for (const k of Object.keys(c.times)) { const d = c.times[k] - (p.times[k] || 0); total += d; if (k === 'idle') idle += d; } });
+      last = now;
+      let disk = null;
+      try { const s = await require('fs/promises').statfs(app.getPath('userData')); disk = Math.round((1 - s.bavail / s.blocks) * 100); } catch { /* unknown */ }
+      let appCpu = 0, appMB = 0;
+      try { for (const m of app.getAppMetrics()) { appCpu += (m.cpu && m.cpu.percentCPUUsage) || 0; appMB += ((m.memory && m.memory.workingSetSize) || 0) / 1024; } } catch { /* optional */ }
+      return { cpu: total ? Math.round((1 - idle / total) * 100) : 0, ramGB: (os.totalmem() - os.freemem()) / 1073741824, totalGB: os.totalmem() / 1073741824, disk, appCpu: Math.round(appCpu * 10) / 10, appMB: Math.round(appMB) };
+    }); }
+  // servers and MCP (tools the AI chat may use)
+  let mcpRoot = '';
+  ipcMain.on('srv:root', (_e, p) => { mcpRoot = typeof p === 'string' ? p : ''; });
+  createVm({ app, ipcMain, send, dialog, shell, getWin: () => win });
+  const mcp = createMcp({ app, ipcMain, send, getRoot: () => mcpRoot, github: () => gh() });
+  ipcMain.handle('srv:open', (_e, u) => { if (typeof u === 'string' && /^http:\/\/127\.0\.0\.1:\d{4,5}(\/|$)/.test(u)) shell.openExternal(u); });
+  const approvals = new Map(); let nextApproval = 1;
+  ipcMain.on('mcp:answer', (_e, id, ok) => { const r = approvals.get(id); if (r) { approvals.delete(id); r(!!ok); } });
+  mcp.approve = (tool, args) => new Promise((resolve) => {
+    const id = nextApproval++; approvals.set(id, resolve);
+    send('mcp:approve', { id, server: tool.serverName, tool: tool.name, args: JSON.stringify(args || {}).slice(0, 600) });
+    setTimeout(() => { if (approvals.has(id)) { approvals.delete(id); resolve(false); } }, 120000);
+  });
+  mcpRef = mcp;
+  const chatApi = createAiChat({ app, ipcMain, safeStorage, shell, mcp }); // cloud AI accounts and the chat
+  mcp.setGate(() => chatApi.hasAccount());
+  app.on('before-quit', () => { ai.stopServer(); if (mcpRef) mcpRef.stopAll(); });
   createWindow();   // the window opens first, and the languages load while it starts
   await reloadLanguages();
   firstRunShortcut().catch(() => {});
