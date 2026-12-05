@@ -3,11 +3,19 @@ $('#panel-resizer').addEventListener('mousedown', (e) => {
   e.preventDefault();
   const startY = e.clientY;
   const startH = $('#panel').offsetHeight;
+  let toEnd = false;
   const move = (ev) => {
-    const h = Math.max(100, Math.min(window.innerHeight - 200, startH + (startY - ev.clientY)));
+    const raw = startH + (startY - ev.clientY);
+    toEnd = raw < 50; // pulled all the way down: it closes when let go
+    const h = Math.max(100, Math.min(window.innerHeight - 200, raw));
     $('#panel').style.height = h + 'px';
+    $('#panel').style.opacity = toEnd ? '.4' : '';
   };
-  const up = () => { window.removeEventListener('mousemove', move); window.removeEventListener('mouseup', up); };
+  const up = () => {
+    window.removeEventListener('mousemove', move); window.removeEventListener('mouseup', up);
+    $('#panel').style.opacity = '';
+    if (toEnd) { $('#panel').style.height = startH + 'px'; setPanelHidden(true); }
+  };
   window.addEventListener('mousemove', move);
   window.addEventListener('mouseup', up);
 });
@@ -473,9 +481,12 @@ const TUTORIAL = [
     <li><b>📄+</b> makes a new file and <b>📁+</b> a new folder inside the selected folder. <b>⟳</b> refreshes the list after you change things in Explorer.</li>
     <li><b>Right-click</b> a file or folder to rename it, delete it (it goes to the Recycle Bin) or show it in File Explorer.</li>
     <li><b>Drag</b> a file or folder onto another folder to move it there. Drop it in the empty space to move it to the top level.</li>
-    <li>Click <b>🔍</b> or press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd> to search every file in the folder. Click a result to jump to it.</li>
+    <li>Click <b>Search</b> in the left bar or press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd> to search every file in the folder. Click a result to jump to it.</li>
     <li>When you close and reopen BZ Code, your folder and open files come back.</li>
-    <li>Want it on GitHub? Use the <b>GitHub button at the bottom left</b> (once signed in, <b>Open Folder</b> can also open a GitHub project) to sign in, then save the open folder to a new or existing repository.</li></ul>` },
+    <li>Want it on GitHub? Click your <b>profile picture at the bottom of the left bar</b> to sign in. Once signed in, the same menu saves the open folder to a new or existing repository, opens one of your GitHub projects, finds a public project, and holds the <b>Save GitHub Projects to computer</b> setting.</li></ul>` },
+  { title: 'The left bar', body: `<ul>
+    <li>The slim bar on the left holds your main buttons: <b>Files</b> shows or hides the file list, <b>Search</b> finds text in every file, your <b>profile picture</b> opens the GitHub menu, and the <b>⚙ gear</b> opens Settings.</li>
+    <li>Menus open out to the side of the bar. Everything works the same as before, it is just in a tidier place.</li></ul>` },
   { title: 'Write and save code', body: `<ul>
     <li>Type in the editor. Press <kbd>Ctrl</kbd>+<kbd>S</kbd> to save. A dot on a tab means it has unsaved changes.</li>
     <li>Click the <b>×</b> on a tab to close it. Closing the whole window asks first if anything is unsaved.</li>
@@ -495,12 +506,36 @@ const TUTORIAL = [
     <li>Use the dropdown to switch between Command Prompt and PowerShell. It opens in your project folder.</li>
     <li>Good for things like <code>npm install</code>, <code>git</code>, or programs that need a lot of typing.</li>
     <li>Want Linux? Open <b>⚙ Settings → Ubuntu terminal…</b> to add a real Ubuntu command line next to it, or use it in place of the normal one. It is only installed if you choose it, and you can remove it again there.</li></ul>` },
-  { title: 'AI assistant (optional)', body: `<ul>
-    <li>Open <b>⚙ Settings → AI</b> (a drop-down that holds all three AI items), choose <b>AI assistant…</b> and press <b>Install</b>. BZ Code checks that your computer can run it first, and tells you what it is doing.</li>
-    <li>It runs only on your computer. Your code is never sent anywhere.</li>
-    <li>Two separate settings in that same drop-down turn it on: <b>AI code completion</b> shows grey text after your cursor (press <kbd>Tab</kbd> to take it), and <b>AI code recommendations</b> adds an idea to the suggestion list. Both start off.</li>
-    <li>The two settings only show up after the AI is installed. At that point <b>Code suggestions</b> moves into the <b>AI</b> drop-down next to them.</li>
-    <li>It only does these two things. Use <b>Check for AI updates</b> in the same menu to get a newer AI.</li></ul>` },
+  { title: 'Emoji', body: `<ul>
+    <li>Press <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>E</kbd>, click the 😀 in the bottom bar, or right-click in the editor and choose <b>Insert emoji…</b>. Search by name and click one to put it at your cursor.</li>
+    <li>In the editor you can also type a colon and a name, like <b>:rocket:</b>, and pick it from the suggestion list.</li></ul>` },
+  { title: 'Profiles', body: `<ul>
+    <li><b>⚙ Settings → Profiles…</b> saves your whole setup: folder, open files, layout, theme, terminal, AI chat settings, and which servers and tools are on.</li>
+    <li>The profile button on the left bar (above your GitHub account) opens a small menu that only switches profiles.</li>
+    <li>Press <b>Switch</b> to load a profile (the window restarts, so save your files first). <b>Update</b> replaces a profile with what you have now.</li></ul>` },
+  { title: 'Resource monitor and terminal history', body: `<ul>
+    <li>Click <b>CPU</b>, <b>RAM</b> or <b>Disk</b> in the bottom bar for a live monitor, including how much BZ Code itself uses.</li>
+    <li>In Command Prompt and Git Bash the <kbd>↑</kbd> and <kbd>↓</kbd> keys recall your last 200 commands, even after you restart BZ Code.</li></ul>` },
+  { title: 'Virtual machines', body: `<ul>
+    <li>The <b>cube button</b> on the left bar opens <b>Virtual machines</b>: a whole computer (Linux or Windows) running safely in a window on yours.</li>
+    <li>BZ Code installs <b>VirtualBox</b> for you the first time (Windows asks for permission once).</li>
+    <li><b>Operating system files</b> downloads Ubuntu, Debian or Linux Mint for you. For Windows, Microsoft's download page opens and you pick the ISO you get.</li>
+    <li><b>Create a VM</b>, press <b>Start</b> and choose <b>Show window</b> (VirtualBox's own window) or <b>Run hidden</b> (status only, right here).</li>
+    <li>Open <b>Snapshots and folders</b> on a VM to save and restore its state or share a folder from your PC.</li></ul>` },
+  { title: 'Servers and MCP tools', body: `<ul>
+    <li>The <b>Servers</b> button on the left bar opens the Servers page. <b>Web servers</b> serve a folder as a website or run a command like <i>npm run dev</i>, and each has a log.</li>
+    <li><b>MCP servers</b> give the AI tools (read your project files, look at GitHub, read web pages, keep notes). They stay <b>locked until a cloud AI account is connected</b>.</li>
+    <li>In the AI page, <b>Tools (MCP)</b> chooses which running servers the AI may use. It asks before it changes files, unless you turn that off.</li></ul>` },
+  { title: 'Terminals', body: `<ul>
+    <li><b>⚙ Settings → Terminals…</b> shows the terminals found on your computer and lets you pick a default.</li>
+    <li>Save servers there too, and press <b>Connect</b> to open an SSH terminal. SSH asks for your password or key inside the terminal; BZ Code never stores it.</li></ul>` },
+  { title: 'Resizing', body: `<ul><li>Drag the edge of the <b>file list</b>, the <b>chat panel</b> or the <b>Output panel</b> to resize it. Drag it all the way in to close it.</li></ul>` },
+  { title: 'The AI page', body: `<ul>
+    <li>Click the sparkle button on the <b>left bar</b> to open the <b>AI page</b>. Every AI setting lives there, so there are no AI items in Settings any more.</li>
+    <li><b>Overview</b> turns the chat panel on or off (it starts closed) and installs, updates or removes the local AI. <b>Chat</b>, <b>Accounts</b>, <b>Abilities</b> and <b>Help</b> are the other tabs. Click <b>Files</b> on the left bar to come back to your code.</li>
+    <li><b>Chat</b> works for everyone. Without the local AI you can connect a cloud account (Claude, ChatGPT, Gemini or another provider) in <b>Accounts</b> by pasting a key. The key is encrypted on this computer and only sent to that provider.</li>
+    <li>The local AI (Lite, Standard or Better) runs only on this computer. BZ Code tests your computer first and tells you what it picked. <b>Abilities</b> holds <b>AI code completion</b> (grey text after your cursor, press <kbd>Tab</kbd>) and <b>AI code recommendations</b>. Both start off and need the local AI.</li>
+    <li><b>Code suggestions</b> is not an AI feature and stays in <b>⚙ Settings</b>.</li></ul>` },
   { title: 'Updates', body: `<ul>
     <li>Each time BZ Code starts, it quietly checks GitHub for a newer version.</li>
     <li>If there is one, a window shows what is new. Choose <b>Update now</b> and BZ Code saves your files, installs it, and reopens by itself. Or choose Later.</li></ul>` },
@@ -510,18 +545,22 @@ const TUTORIAL = [
     <li>Everything installs inside BZ Code, so nothing else on your computer changes.</li>
     <li>Swift, Shell, Batch and PowerShell are built in too, but need their own tools installed. <b>HTML</b> files open in your web browser when you press Run. CSS, JSON, XML, YAML, Markdown, SQL and text files are for editing only.</li></ul>` },
   { title: 'Code suggestions', body: `<ul>
-    <li>Turn it on under <b>⚙ Settings → Code suggestions</b> (once the AI assistant is installed, it lives in <b>⚙ Settings → AI</b> instead). It starts off.</li>
+    <li>Turn it on under <b>⚙ Settings → Code suggestions</b>. It works with or without the AI assistant, and it starts off.</li>
     <li>It learns from the current file and the other code in your open folder, then suggests names as you type. Picking a function fills in its arguments, and <kbd>Tab</kbd> jumps between them.</li>
     <li>Type <code>self.</code> or an object name and a dot to see its methods. Short words like <code>for</code> or <code>def</code> offer ready-made templates.</li>
     <li><kbd>Ctrl</kbd>+<kbd>Space</kbd> opens suggestions manually. Everything stays on your computer.</li></ul>` },
+  { title: 'Themes', body: `<ul>
+    <li>Open <b>⚙ Settings → Theme…</b> to switch the whole look: <b>Original</b> (purple), <b>Cyberpunk</b> (near-black with glowing neon) or <b>Retro</b> (an old-computer look, in dark green or light grey).</li>
+    <li>Retro swaps the left bar for a text menu bar across the top. Retro has its own fixed colors.</li>
+    <li>The same choices are on the <b>Setup page</b>, which opens the first time and after an update. Reopen it any time from <b>⚙ Settings → Setup page…</b>.</li></ul>` },
   { title: 'Change the colors', body: `<ul>
-    <li>Open <b>⚙ Settings → Colors…</b> to restyle the whole app. It starts out purple and white.</li>
+    <li>Open <b>⚙ Settings → Colors…</b> to restyle Original or Cyberpunk with your own colors. Original starts out purple and white, Cyberpunk pink and cyan.</li>
     <li>Pick a <b>Main color</b> (backgrounds, buttons, accents) and a <b>Secondary color</b> (highlights, titles, the cursor). Click one, then choose a new color.</li>
     <li>Use the <b>Palette</b> tab for quick presets, the <b>Color wheel</b> tab to drag to any shade (with a brightness slider), or the <b>Hex code</b> tab to type an exact code like <code>#ff8800</code>.</li>
-    <li>Changes show instantly in the editor, terminal and menus, and are remembered next time. <b>Reset to original colors</b> brings back purple and white.</li></ul>` },
+    <li>Changes show instantly in the editor, terminal and menus, and are remembered next time (each theme remembers its own). <b>Reset to original colors</b> brings back that theme's starting colors.</li></ul>` },
   { title: 'Settings and shortcuts', body: `<ul>
-    <li><b>⚙ Settings</b> lets you hide the file list or the bottom panel for more room, or hide both at once.</li>
-    <li><kbd>Ctrl</kbd>+<kbd>B</kbd> shows or hides the file list. <kbd>Ctrl</kbd>+<kbd>J</kbd> shows or hides the bottom panel.</li>
+    <li><b>⚙ Settings</b> (the gear at the bottom of the left bar) lets you hide the file list or the Output panel for more room.</li>
+    <li><kbd>Ctrl</kbd>+<kbd>B</kbd> shows or hides the file list. <kbd>Ctrl</kbd>+<kbd>J</kbd> shows or hides the Output panel.</li>
     <li><kbd>Ctrl</kbd>+<kbd>S</kbd> saves and <kbd>F5</kbd> runs.</li>
     <li>You can reopen this tour any time from <b>⚙ Settings → Tutorial…</b>. Happy coding!</li></ul>` },
 ];
@@ -566,8 +605,9 @@ const SHORTCUTS = [
     ['Debug the file (run with breakpoints)', 'F6'],
     ['Add / remove a breakpoint on this line', 'F9 (or click left of the line number)'],
     ['While paused: continue / step over / step into / step out', 'F8 / F10 / F11 / Shift+F11'],
+    ['Insert an emoji (picker)', 'Ctrl+Alt+E'],
     ['Show / hide the file list', 'Ctrl+B'],
-    ['Show / hide the bottom panel', 'Ctrl+J'],
+    ['Show / hide the Output panel', 'Ctrl+J'],
     ['Find in all files', 'Ctrl+Shift+F'],
     ['Bigger / smaller / normal text', 'Ctrl++ / Ctrl+- / Ctrl+0'],
     ['Open suggestions (when Code suggestions is on)', 'Ctrl+Space'],
@@ -601,6 +641,14 @@ const SHORTCUTS = [
     ['Accept the highlighted suggestion', 'Enter or Tab'],
     ['Jump to the next / previous blank in a template', 'Tab / Shift+Tab'],
     ['Pick a suggestion', '↑ / ↓'],
+  ]],
+  ['Terminal (Command Prompt and Git Bash)', [
+    ['Earlier command / later command (kept after a restart)', '↑ / ↓'],
+  ]],
+  ['AI chat', [
+    ['Send your message', 'Enter'],
+    ['New line in your message', 'Shift+Enter'],
+    ['Close a window or pop-up', 'Esc'],
   ]],
 ];
 
@@ -669,10 +717,8 @@ function updateToggleButton() {
   $('#mi-complete .chk').textContent = completionOn ? '✓' : '';
   $('#mi-ghsave .chk').textContent = ghCopy ? '✓' : '';
   $('#mi-autosave .chk').textContent = autoSave ? '✓' : '';
-  $('#mi-ai-complete .chk').textContent = aiCompletion ? '✓' : '';
-  $('#mi-ai-recs .chk').textContent = aiRecs ? '✓' : '';
+  if (window.bzAiSync) window.bzAiSync();
   $('#mi-wrap .chk').textContent = wordWrap ? '✓' : '';
-  $('#mi-all-label').textContent = sidebarHidden && panelHidden ? 'Show both' : 'Hide both';
 }
 function toggleFocus() {
   const hide = !(sidebarHidden && panelHidden);
