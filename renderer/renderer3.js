@@ -1026,3 +1026,5 @@ $('#mi-shortcut').addEventListener('click', async () => {
   const r = await api.makeShortcut();
   setStatus(r.message);
 });
+
+refreshAccount();
