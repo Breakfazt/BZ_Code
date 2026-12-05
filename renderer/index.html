@@ -6,40 +6,11 @@
   <link rel="stylesheet" href="../node_modules/@xterm/xterm/css/xterm.css" />
   <link rel="stylesheet" href="styles.css" />
   <link rel="stylesheet" href="styles2.css" />
+  <link rel="stylesheet" href="styles3.css" />
 </head>
 <body>
   <div id="app">
     <div id="toolbar">
-      <span id="brand" title="Breakfazt Code"><b>BZ</b> Code</span>
-      <span id="view-menu-wrap">
-        <button id="btn-view" title="Settings">⚙ Settings ▾</button>
-        <div id="view-menu" hidden>
-          <button class="menu-item" id="mi-sidebar"><span class="chk"></span><span class="mi-text"><span class="mi-label">File list</span><small class="mi-desc">Show or hide the list of files on the left.</small></span><span class="key">Ctrl+B</span></button>
-          <button class="menu-item" id="mi-panel"><span class="chk"></span><span class="mi-text"><span class="mi-label">Bottom panel</span><small class="mi-desc">Show or hide the Output and Terminal panel.</small></span><span class="key">Ctrl+J</span></button>
-          <div class="menu-sep"></div>
-          <button class="menu-item" id="mi-all"><span class="chk"></span><span class="mi-text"><span class="mi-label"><span id="mi-all-label">Hide both</span></span><small class="mi-desc">Hide or show the file list and bottom panel together, so the editor gets the whole window.</small></span></button>
-          <div class="menu-sep"></div>
-          <button class="menu-item" id="mi-find"><span class="chk"></span><span class="mi-text"><span class="mi-label">Find in files…</span><small class="mi-desc">Search the text of every file in the open folder.</small></span><span class="key">Ctrl+Shift+F</span></button>
-          <div class="menu-sep"></div>
-          <button class="menu-item" id="mi-complete"><span class="chk"></span><span class="mi-text"><span class="mi-label">Code suggestions</span><small class="mi-desc">Suggests names and function arguments as you type. Off by default.</small></span></button>
-          <button class="menu-item" id="mi-autosave"><span class="chk"></span><span class="mi-text"><span class="mi-label">Auto save</span><small class="mi-desc">Saves your files about a second after you stop typing.</small></span></button>
-          <button class="menu-item" id="mi-wrap"><span class="chk"></span><span class="mi-text"><span class="mi-label">Word wrap</span><small class="mi-desc">Wraps long lines instead of scrolling sideways.</small></span></button>
-          <button class="menu-item" id="mi-bigger"><span class="chk"></span><span class="mi-text"><span class="mi-label">Bigger text</span><small class="mi-desc">Makes the editor and terminal text larger.</small></span><span class="key">Ctrl +</span></button>
-          <button class="menu-item" id="mi-smaller"><span class="chk"></span><span class="mi-text"><span class="mi-label">Smaller text</span><small class="mi-desc">Makes the editor and terminal text smaller.</small></span><span class="key">Ctrl -</span></button>
-          <div class="menu-sep"></div>
-          <button class="menu-item" id="mi-langs"><span class="chk"></span><span class="mi-text"><span class="mi-label">Languages…</span><small class="mi-desc">See which languages are ready to run, and install the missing ones.</small></span></button>
-          <button class="menu-item" id="mi-ubuntu"><span class="chk"></span><span class="mi-text"><span class="mi-label">Ubuntu terminal…</span><small class="mi-desc">Use a real Ubuntu command line inside BZ Code, in place of the terminal or as a second one. Nothing is installed unless you choose it.</small></span></button>
-          <button class="menu-item" id="mi-ai"><span class="chk"></span><span class="mi-text"><span class="mi-label">AI assistant…</span><small class="mi-desc">An optional small AI that runs only on your computer. Your computer is tested before it is turned on.</small></span></button>
-          <button class="menu-item" id="mi-ai-complete"><span class="chk"></span><span class="mi-text"><span class="mi-label">AI code completion</span><small class="mi-desc">Finishes the line you are typing. Needs the AI assistant. Off by default.</small></span></button>
-          <button class="menu-item" id="mi-ai-recs"><span class="chk"></span><span class="mi-text"><span class="mi-label">AI code recommendations</span><small class="mi-desc">Adds AI ideas to the suggestion list as you type. Needs the AI assistant. Off by default.</small></span></button>
-          <button class="menu-item" id="mi-colors"><span class="chk"></span><span class="mi-text"><span class="mi-label">Colors…</span><small class="mi-desc">Change the main and secondary colors of the whole app.</small></span></button>
-          <button class="menu-item" id="mi-shortcut"><span class="chk"></span><span class="mi-text"><span class="mi-label">Create desktop shortcut</span><small class="mi-desc">Puts a BZ Code shortcut on your desktop.</small></span></button>
-          <button class="menu-item" id="mi-ghsave" hidden><span class="chk"></span><span class="mi-text"><span class="mi-label">Save GitHub Projects to computer</span><small class="mi-desc">When checked, GitHub projects are also saved to a folder on this computer. Asks which folder once per project. Saving always goes to GitHub either way.</small></span></button>
-          <button class="menu-item" id="mi-keys"><span class="chk"></span><span class="mi-text"><span class="mi-label">Keyboard shortcuts…</span><small class="mi-desc">See every shortcut in one list.</small></span></button>
-          <button class="menu-item" id="mi-whatsnew"><span class="chk"></span><span class="mi-text"><span class="mi-label">What's new…</span><small class="mi-desc">A short tour of what changed in this version.</small></span></button>
-          <button class="menu-item" id="mi-tutorial"><span class="chk"></span><span class="mi-text"><span class="mi-label">Tutorial…</span><small class="mi-desc">Replay the quick tour of how BZ Code works.</small></span></button>
-        </div>
-      </span>
       <span id="open-wrap">
         <button id="btn-open" title="Open a folder">Open Folder</button>
         <div id="open-menu" hidden>
@@ -61,11 +32,63 @@
     </div>
 
     <div id="main">
-      <div id="sidebar">
+      <div id="rail">
+        <span id="rail-brand" title="Breakfazt Code"><b>BZ</b><span class="rl"> CODE</span></span>
+        <button id="rail-files" class="rail-btn on" title="File list (Ctrl+B)" aria-label="File list"><svg class="ri" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span class="rl">Files</span></button>
+        <button id="rail-search" class="rail-btn" title="Find in files (Ctrl+Shift+F)" aria-label="Find in files"><svg class="ri" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4-4"/></svg><span class="rl">Search</span></button>
+        <button id="rail-ai" class="rail-btn" title="AI: chat, accounts and settings" aria-label="AI"><svg class="ri" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span class="rl">AI</span></button>
+        <button id="rail-srv" class="rail-btn" title="Servers: web servers and MCP tools" aria-label="Servers"><svg class="ri" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="6" rx="2"/><rect x="3" y="14" width="18" height="6" rx="2"/><path d="M7 7h.01M7 17h.01"/></svg><span class="rl">Servers</span></button>
+        <button id="rail-vm" class="rail-btn" title="Virtual machines: run Linux or Windows inside BZ Code" aria-label="Virtual machines"><svg class="ri" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5 3.5 7v10L12 21.5 20.5 17V7z"/><path d="M3.5 7 12 11.5 20.5 7M12 11.5v10"/></svg><span class="rl">VMs</span></button>
+        <span class="rail-gap"></span>
+      <span id="rail-prof-wrap">
+        <button id="rail-prof" class="rail-btn" title="Profiles: switch setup" aria-label="Profiles"><svg class="ri" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 4v5"/></svg><span class="rl">Profiles</span></button>
+        <div id="prof-menu" hidden></div>
+      </span>
+      <span id="account">
+        <button id="acct-btn" class="rail-btn" title="Sign in with GitHub" aria-label="GitHub account"><img id="acct-pfp" alt="" hidden /><svg class="ri" id="acct-icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg><span id="acct-dot" hidden></span><span id="acct-name" class="rl">Sign in with GitHub</span><span id="acct-caret" hidden>▾</span></button>
+        <div id="acct-menu" hidden>
+          <div id="acct-who" hidden></div>
+          <button id="acct-existing" title="Add the open folder to a repository you already have">Save to existing repository</button>
+          <button id="acct-new" title="Create a new repository from the open folder">Save to new repository</button>
+          <button id="acct-open-gh" title="Pick one of your GitHub projects. Changes are saved back to GitHub only.">Open from GitHub…</button>
+          <button id="acct-open-pub" title="Search public projects and download one into a normal folder">Find a public project…</button>
+          <button class="menu-item acct-check" id="mi-ghsave" hidden><span class="chk"></span><span class="mi-text"><span class="mi-label">Save GitHub Projects to computer</span><small class="mi-desc">When checked, GitHub projects are also saved to a folder on this computer. Asks which folder once per project. Saving always goes to GitHub either way.</small></span></button>
+          <button id="acct-logout" title="Sign out of GitHub on this computer">Sign out</button>
+        </div>
+      </span>
+      <span id="view-menu-wrap">
+        <button id="btn-view" class="rail-btn" title="Settings" aria-label="Settings"><svg class="ri" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span class="rl">Settings</span></button>
+        <div id="view-menu" hidden>
+          <button class="menu-item" id="mi-sidebar"><span class="chk"></span><span class="mi-text"><span class="mi-label">File list</span><small class="mi-desc">Show or hide the list of files on the left.</small></span><span class="key">Ctrl+B</span></button>
+          <button class="menu-item" id="mi-panel"><span class="chk"></span><span class="mi-text"><span class="mi-label">Output panel</span><small class="mi-desc">Show or hide the Output and Terminal panel.</small></span><span class="key">Ctrl+J</span></button>
+          <div class="menu-sep"></div>
+          <button class="menu-item" id="mi-find"><span class="chk"></span><span class="mi-text"><span class="mi-label">Find in files…</span><small class="mi-desc">Search the text of every file in the open folder.</small></span><span class="key">Ctrl+Shift+F</span></button>
+          <div class="menu-sep"></div>
+          <button class="menu-item" id="mi-complete"><span class="chk"></span><span class="mi-text"><span class="mi-label">Code suggestions</span><small class="mi-desc">Suggests names and function arguments as you type. Off by default.</small></span></button>
+          <button class="menu-item" id="mi-autosave"><span class="chk"></span><span class="mi-text"><span class="mi-label">Auto save</span><small class="mi-desc">Saves your files about a second after you stop typing.</small></span></button>
+          <button class="menu-item" id="mi-wrap"><span class="chk"></span><span class="mi-text"><span class="mi-label">Word wrap</span><small class="mi-desc">Wraps long lines instead of scrolling sideways.</small></span></button>
+          <button class="menu-item" id="mi-bigger"><span class="chk"></span><span class="mi-text"><span class="mi-label">Bigger text</span><small class="mi-desc">Makes the editor and terminal text larger.</small></span><span class="key">Ctrl +</span></button>
+          <button class="menu-item" id="mi-smaller"><span class="chk"></span><span class="mi-text"><span class="mi-label">Smaller text</span><small class="mi-desc">Makes the editor and terminal text smaller.</small></span><span class="key">Ctrl -</span></button>
+          <div class="menu-sep"></div>
+          <button class="menu-item" id="mi-langs"><span class="chk"></span><span class="mi-text"><span class="mi-label">Languages…</span><small class="mi-desc">See which languages are ready to run, and install the missing ones.</small></span></button>
+          <button class="menu-item" id="mi-profiles"><span class="chk"></span><span class="mi-text"><span class="mi-label">Profiles…</span><small class="mi-desc">Save your whole setup and switch between setups, like School and Work.</small></span></button>
+          <button class="menu-item" id="mi-terms"><span class="chk"></span><span class="mi-text"><span class="mi-label">Terminals…</span><small class="mi-desc">Choose which terminal to use, and connect to servers over SSH.</small></span></button>
+          <button class="menu-item" id="mi-ubuntu"><span class="chk"></span><span class="mi-text"><span class="mi-label">Ubuntu terminal…</span><small class="mi-desc">Use a real Ubuntu command line inside BZ Code, in place of the terminal or as a second one. Nothing is installed unless you choose it.</small></span></button>
+          <button class="menu-item" id="mi-theme"><span class="chk"></span><span class="mi-text"><span class="mi-label">Theme…</span><small class="mi-desc">Choose Original, Cyberpunk or Retro (Retro has a dark and a light version).</small></span></button>
+          <button class="menu-item" id="mi-colors"><span class="chk"></span><span class="mi-text"><span class="mi-label">Colors…</span><small class="mi-desc">Change the main and secondary colors of the whole app.</small></span></button>
+          <button class="menu-item" id="mi-shortcut"><span class="chk"></span><span class="mi-text"><span class="mi-label">Create desktop shortcut</span><small class="mi-desc">Puts a BZ Code shortcut on your desktop.</small></span></button>
+          <button class="menu-item" id="mi-keys"><span class="chk"></span><span class="mi-text"><span class="mi-label">Keyboard shortcuts…</span><small class="mi-desc">See every shortcut in one list.</small></span></button>
+          <button class="menu-item" id="mi-setup"><span class="chk"></span><span class="mi-text"><span class="mi-label">Setup page…</span><small class="mi-desc">Open the welcome setup page again to look over the main settings in one place.</small></span></button>
+          <button class="menu-item" id="mi-whatsnew"><span class="chk"></span><span class="mi-text"><span class="mi-label">What's new…</span><small class="mi-desc">A short tour of what changed in this version.</small></span></button>
+          <button class="menu-item" id="mi-tutorial"><span class="chk"></span><span class="mi-text"><span class="mi-label">Tutorial…</span><small class="mi-desc">Replay the quick tour of how BZ Code works.</small></span></button>
+        </div>
+      </span>
+      </div>
+      <div id="sidebar"><div id="sidebar-resizer" title="Drag to resize. Drag all the way in to close."></div>
         <div id="sidebar-head">
           <span id="folder-name">No folder open</span>
           <span id="sidebar-btns">
-            <button id="btn-search" title="Find in files (Ctrl+Shift+F)">🔍</button>
+            <button id="btn-search" title="Find in files (Ctrl+Shift+F)" hidden>🔍</button>
             <button id="btn-refresh" title="Refresh the file list">⟳</button>
             <button id="btn-new" title="New file in the selected folder">📄</button>
             <button id="btn-new-folder" title="New folder in the selected folder">📁</button>
@@ -73,16 +96,97 @@
         </div>
         <input id="new-file-input" placeholder="filename.py then Enter" hidden />
         <div id="tree"></div>
-        <div id="account">
-          <button id="acct-btn" title="Sign in with GitHub"><img id="acct-pfp" alt="" hidden /><span id="acct-name">Sign in with GitHub</span><span id="acct-caret" hidden>▾</span></button>
-          <div id="acct-menu" hidden>
-            <button id="acct-existing" title="Add the open folder to a repository you already have">Save to existing repository</button>
-            <button id="acct-new" title="Create a new repository from the open folder">Save to new repository</button>
-            <button id="acct-logout" title="Sign out of GitHub on this computer">Sign out</button>
-          </div>
-        </div>
       </div>
 
+
+      <div id="ai-page" hidden>
+        <div id="aip-head"><h2>AI</h2><div id="aip-tabs">
+          <button data-t="overview" class="on">Overview</button><button data-t="chat">Chat</button><button data-t="accounts">Accounts</button><button data-t="abilities">Abilities</button><button data-t="tools">Tools (MCP)</button><button data-t="help">Help</button></div><div id="aip-pills"></div></div>
+        <div id="aip-body">
+          <section data-p="overview">
+            <div class="aip-grid"><div class="aip-col">
+              <div class="aip-card"><h3>Chat panel on the main page</h3><p class="aip-sub">Closed by default for new users.</p>
+                <div class="aip-line"><div class="aip-l"><b>Show the AI chat panel next to the editor</b><small>Turn off to hide it. You can still chat from the Chat tab here.</small></div><label class="aip-sw"><input type="checkbox" id="aip-panel"><i></i></label></div></div>
+              <div class="aip-card"><h3>Local AI (runs on your computer)</h3>
+                <div class="aip-line"><div class="aip-l"><b>Standard</b><small>Fast on most PCs. Handles code completion, recommendations and chat.</small></div><div class="aip-r"><span class="aip-pill" id="pill-standard" hidden>Installed</span><button id="ai-install" class="primary" hidden>Install</button><button id="ai-uninstall" hidden>Uninstall</button></div></div>
+                <div class="aip-line"><div class="aip-l"><b>Better AI</b><small>Smarter answers and chat. Tests how well your PC runs it first.</small></div><div class="aip-r"><span class="aip-pill" id="pill-better" hidden>Installed</span><button id="ai-better" class="primary">Check my PC</button></div></div>
+                <div class="aip-line"><div class="aip-l"><b>Lite</b><small>For slower PCs. Used automatically if Standard is too slow.</small></div><div class="aip-r"><span class="aip-pill" id="pill-lite" hidden>Installed</span></div></div>
+                <div id="ai-state"></div>
+                <div id="ai-work" hidden><div id="ai-line"><span id="ai-spin" hidden></span><span id="ai-text"></span></div><div id="ai-bar" hidden><div id="ai-fill"></div></div></div>
+                <div id="ai-ask" hidden><div id="ai-q"></div><div id="ai-answers" class="gh-buttons"></div></div>
+                <div id="ai-result"></div>
+                <div class="aip-row"><button id="ai-update" hidden>Check for AI updates</button><button id="ai-doupdate" class="primary" hidden>Update AI</button><button id="ai-stop" hidden>Stop</button></div>
+                <p class="aip-sub"><a href="#" id="ai-proj">Learn more | github.com/Breakfazt/BZ_AI</a></p></div>
+            </div><div class="aip-col">
+              <div class="aip-card"><h3>Cloud AI accounts</h3><p class="aip-sub">Connect your own accounts.</p><div id="aip-cloud"></div>
+                <p class="aip-sub">Works without the local AI. You do not need the Better AI to use a cloud account. Accounts connect with an API key (these providers do not offer a sign-in for apps like this).</p></div>
+              <div class="aip-card"><h3>Abilities</h3><p class="aip-sub">These used to be in Settings. They need the local AI.</p>
+                <div class="aip-line"><div class="aip-l"><b>Code completion</b><small>AI finishes the line you are typing</small></div><label class="aip-sw"><input type="checkbox" class="ab-complete"><i></i></label></div>
+                <div class="aip-line"><div class="aip-l"><b>Code recommendations</b><small>AI suggests improvements in the suggestion list</small></div><label class="aip-sw"><input type="checkbox" class="ab-recs"><i></i></label></div>
+                <p class="aip-sub ab-note"></p>
+                <p class="aip-sub"><b>Code suggestions</b> (basic suggestions without the AI) stays in Settings.</p></div>
+            </div></div>
+          </section>
+          <section data-p="chat" hidden><div id="aip-chat" class="chat"></div></section>
+          <section data-p="accounts" hidden>
+            <p class="aip-note">Connect your own account from Claude, ChatGPT, Gemini or another provider. These providers let apps connect with a <b>key</b>, so that is how it works here; there is no sign-in button. Your key is encrypted with Windows, kept only on this computer, and sent only to that provider. You do not need the local AI for this. Using a key may cost money on your provider account.</p>
+            <div id="aip-warn" class="aip-note bad" hidden>This computer cannot store keys safely, so accounts cannot be connected.</div>
+            <div id="aip-accs"></div>
+          </section>
+          <section data-p="abilities" hidden>
+            <div class="aip-card"><h3>Abilities <small>need the local AI</small></h3>
+              <div class="aip-line"><span class="aip-l"><b>AI code completion</b><small>Finishes the line you are typing. Press Tab to take it.</small></span><span class="aip-sw"><input type="checkbox" class="ab-complete"><i></i></span></div>
+              <div class="aip-line"><span class="aip-l"><b>AI code recommendations</b><small>Adds AI ideas to the suggestion list as you type.</small></span><span class="aip-sw"><input type="checkbox" class="ab-recs"><i></i></span></div>
+              <p class="aip-note ab-note"></p>
+              <p class="aip-note"><b>Code suggestions</b> (names and function arguments) is not an AI feature. It stays in Settings.</p></div>
+          </section>
+          <section data-p="tools" hidden>
+            <p class="aip-note">Tools are extra abilities for the AI. Servers are installed and started in the Servers page. Here you choose which running ones the AI may use.</p>
+            <div id="aip-tools"></div>
+            <p class="aip-note">Cloud AIs (Claude, ChatGPT, Gemini and others) can use these tools in the chat. The local AI cannot use tools.</p>
+          </section>
+          <section data-p="help" hidden>
+            <div class="aip-card"><h3>Get the Better AI</h3>
+              <p>The Better AI gives smarter answers and suggestions. It is downloaded from its own GitHub project, so it can be updated without a new BZ Code. Go to <b>Overview</b> and press <b>Install</b>. Your computer is tested first.</p>
+              <div class="aip-row"><button id="aip-goover">Go to Overview</button><button id="aip-proj2">Project page</button></div></div>
+            <div class="aip-card"><h3>Chat without the local AI</h3><p>Open <b>Accounts</b>, connect Claude, ChatGPT, Gemini or another provider with a key, then pick it at the top of the chat.</p></div>
+            <div class="aip-card"><h3>Your code and privacy</h3><p>The local AI never leaves your computer. A cloud account only receives what you type in the chat, plus the open file when <b>Include open file</b> is ticked.</p></div>
+          </section>
+        </div>
+      </div>
+      <div id="vm-page" hidden>
+        <div id="vmp-head"><h2>Virtual machines</h2><div id="vmp-tabs"><button data-t="vms" class="on">My VMs</button><button data-t="new">Create a VM</button><button data-t="isos">Operating system files</button><button data-t="help">Help</button></div></div>
+        <div id="vmp-body">
+          <section data-p="vms"><div id="vm-setup"></div><div id="vm-list"></div></section>
+          <section data-p="new" hidden><div id="vm-newbox"></div></section>
+          <section data-p="isos" hidden><div id="vm-isos"></div></section>
+          <section data-p="help" hidden><div class="aip-card" id="vm-help"></div></section>
+        </div>
+      </div>
+      <div id="srv-page" hidden>
+        <div id="srvp-head"><h2>Servers</h2><div id="srvp-tabs"><button data-t="web" class="on">Web servers</button><button data-t="db">Databases</button><button data-t="mcp">MCP servers</button><button data-t="logs">Logs</button></div></div>
+        <div id="srvp-body">
+          <section data-p="web"><div class="srv-grid"><div><div class="srv-h">Your web servers</div><div id="srv-web"></div>
+            <div class="aip-card" id="srv-webform"><h3 id="sw-title">Add a web server</h3>
+              <input type="text" id="sw-name" placeholder="Name, for example My site">
+              <label>Type: <select id="sw-kind"><option value="static">Serve a folder (a simple website)</option><option value="command">Run a command (for example npm run dev)</option></select></label>
+              <input type="text" id="sw-dir" placeholder="Folder (leave empty to use the open folder)">
+              <input type="text" id="sw-cmd" placeholder="Command, for example npm run dev" hidden>
+              <input type="text" id="sw-port" placeholder="Port (for a folder), for example 5500">
+              <div class="aip-row"><button class="primary" id="sw-add">Add</button><button id="sw-cancel" hidden>Cancel</button></div><p class="aip-msg" id="sw-msg"></p></div></div>
+            <div class="srv-log"><div class="srv-logh" id="srv-logh-web">Log</div><pre id="srv-logbox-web"></pre></div></div></section>
+          <section data-p="db" hidden><div class="aip-card"><h3>Databases</h3><p>Starting local databases from here is planned for a later update. Until then you can run one from the Terminal, or add its start command as a web server of type "Run a command" so it shows in the list and its log shows here.</p></div></section>
+          <section data-p="mcp" hidden><div class="srv-grid"><div><div class="srv-h">Your MCP servers</div><div id="srv-mcp"></div>
+            <div class="srv-h">Add an MCP server</div><div id="srv-avail"></div>
+            <div class="aip-row"><button id="mcp-addcmd">Add from a link or command</button><button id="mcp-browse">Browse the full list</button></div>
+            <div class="aip-card" id="mcp-form" hidden><h3 id="mf-title">Add from a command</h3><p class="aip-sub">Paste the command that starts an MCP server, for example <code>npx -y @modelcontextprotocol/server-memory</code>. It needs Node.js (or whatever the command uses) on this computer. Only add servers you trust: they run on your computer.</p>
+              <input type="text" id="mf-name" placeholder="Name"><input type="text" id="mf-cmd" placeholder="Command"><div class="aip-row"><button class="primary" id="mf-add">Add</button><button id="mf-cancel">Cancel</button></div><p class="aip-msg" id="mf-msg"></p></div></div>
+            <div class="srv-log"><div class="srv-logh" id="srv-logh-mcp">Log</div><pre id="srv-logbox-mcp"></pre></div></div></section>
+          <section data-p="logs" hidden><div class="aip-row"><select id="srv-logsel"></select></div><div class="srv-log wide"><pre id="srv-logbox-all"></pre></div></section>
+        </div>
+      </div>
+      <div id="chat-panel" hidden><div id="chat-resizer" title="Drag to resize. Drag all the way in to close."></div><div id="cp-head"><b>AI chat</b><span><button id="cp-full" title="Open the full chat">Open</button><button id="cp-close" title="Close the chat panel">✕</button></span></div><div id="cp-chat" class="chat"></div></div>
+      <div id="ai-pop" hidden><b>AI chat is closed.</b> Click the AI button to open the AI page. Turn on <i>Show the chat panel</i> there to chat next to your code.<button id="ai-pop-ok">Got it</button></div>
       <div id="center">
         <div id="tabs"></div>
         <div id="editor"></div>
@@ -131,6 +235,7 @@
         </div>
       </div>
     </div>
+    <div id="statusbar"><span id="sb-ver"></span><span id="sb-lang"></span><span class="sb-gap"></span><button id="sb-emoji" title="Emoji (Ctrl+Alt+E)" aria-label="Insert an emoji">😀</button><span id="sb-cpu">CPU –</span><span id="sb-ram">RAM –</span><span id="sb-disk">Disk –</span><span id="sb-enc">UTF-8</span></div>
   </div>
 
   <div id="ctx-menu" hidden></div>
@@ -360,6 +465,44 @@
     </div>
   </div>
 
+  <div id="tm-modal" hidden>
+    <div id="tm-box">
+      <h3>Terminals</h3>
+      <p class="sub">Pick the terminal BZ Code opens in the Terminal tab. Ubuntu has its own page under Ubuntu terminal.</p>
+      <div class="tm-h">On this computer</div><div id="tm-list"></div>
+      <div class="tm-h">Servers (SSH)</div><div id="tm-ssh"></div>
+      <div class="tm-form"><input type="text" id="tm-name" placeholder="Name, for example My server"><input type="text" id="tm-host" placeholder="user@host or just host"><input type="text" id="tm-port" placeholder="Port (22)"><button id="tm-add" class="primary">Add server</button></div>
+      <div id="tm-msg"></div>
+      <div class="gh-buttons"><button id="tm-close">Close</button></div>
+    </div>
+  </div>
+
+  <div id="em-modal" hidden>
+    <div id="em-box">
+      <input type="text" id="em-search" placeholder="Search emoji, for example heart, fire, rocket" autocomplete="off">
+      <div id="em-recent-h" class="em-h">Recent</div><div id="em-recent" class="em-grid"></div>
+      <div class="em-h" id="em-all-h">All emoji</div><div id="em-grid" class="em-grid"></div>
+      <div id="em-hint">Click one to put it in your file at the cursor. In the editor you can also type a colon and a name, like :rocket:</div>
+    </div>
+  </div>
+  <div id="mon-pop" hidden>
+    <div class="mon-h"><b>Resource monitor</b><button id="mon-x" aria-label="Close">✕</button></div>
+    <div class="mon-row"><span>CPU <b id="mon-cpu">–</b></span><canvas id="mon-cpu-c" width="240" height="46"></canvas></div>
+    <div class="mon-row"><span>Memory <b id="mon-ram">–</b></span><canvas id="mon-ram-c" width="240" height="46"></canvas></div>
+    <div class="mon-row"><span>Disk <b id="mon-disk">–</b></span><div class="mon-bar"><i id="mon-disk-b"></i></div></div>
+    <div class="mon-app" id="mon-app">BZ Code: –</div>
+    <div class="mon-note">The last minute, updated every few seconds. "BZ Code" is this app and everything it started, such as the editor, terminals and servers.</div>
+  </div>
+  <div id="pf-modal" hidden>
+    <div id="pf-box">
+      <h3>Workspace profiles</h3>
+      <p class="sub">A profile remembers your folder, open files, layout, theme, terminal, AI chat settings and which servers and tools are on. Switch between them in one click.</p>
+      <div id="pf-list"></div>
+      <div class="tm-form"><input type="text" id="pf-name" placeholder="Name for a new profile, for example School"><button id="pf-save" class="primary">Save current setup</button></div>
+      <div id="pf-msg"></div>
+      <div class="gh-buttons"><button id="pf-close">Close</button></div>
+    </div>
+  </div>
   <div id="lang-modal" hidden>
     <div id="lang-box">
       <h3>Languages</h3>
@@ -402,29 +545,6 @@
     </div>
   </div>
 
-  <div id="ai-modal" hidden>
-    <div id="ai-box">
-      <h3>AI assistant</h3>
-      <p class="sub">A small AI that runs only on your computer. It helps with code completion and code recommendations, and nothing else. It is optional, and your computer is tested before it is turned on.</p>
-      <div id="ai-state"></div>
-      <div id="ai-learn-text" hidden>
-        <p><b>Private:</b> it runs on your computer. Your code is never sent anywhere.</p>
-        <p><b>Two settings:</b> <i>AI code completion</i> finishes the line you are typing. <i>AI code recommendations</i> adds ideas to the suggestion list. Each can be turned on or off on its own in Settings. Both start off.</p>
-        <p><b>How it is chosen:</b> BZ Code tries the Standard size first. If your computer is too slow for it, it tries Lite. If your computer is very quick, it offers the Better size and tests it before switching.</p>
-        <p><b>Where it comes from:</b> it is downloaded from its own GitHub project, so it can be updated without a new BZ Code. Downloads are checked to make sure they were not damaged. It never runs the code it suggests.</p>
-      </div>
-      <div id="ai-work" hidden>
-        <div id="ai-line"><span id="ai-spin" hidden></span><span id="ai-text"></span></div>
-        <div id="ai-bar" hidden><div id="ai-fill"></div></div>
-      </div>
-      <div id="ai-ask" hidden>
-        <div id="ai-q"></div>
-        <div id="ai-answers" class="gh-buttons"></div>
-      </div>
-      <div id="ai-result"></div>
-      <div class="gh-buttons"><button id="ai-learn">Learn more</button><button id="ai-better" hidden>Try Better</button><button id="ai-update" hidden>Check for AI updates</button><button id="ai-doupdate" class="primary" hidden>Update AI</button><button id="ai-uninstall" hidden>Uninstall</button><button id="ai-install" class="primary" hidden>Install</button><button id="ai-stop" hidden>Stop</button><button id="ai-close">Close</button></div>
-    </div>
-  </div>
   <div id="ub-modal" hidden>
     <div id="ub-box">
       <h3>Ubuntu terminal</h3>
@@ -468,6 +588,7 @@
 
   <script src="symbols.js"></script>
   <script src="colors.js"></script>
+  <script src="themes.js"></script>
   <script src="snippets.js"></script>
   <script src="errors.js"></script>
   <!-- xterm must load BEFORE Monaco's loader, otherwise it registers as an AMD module instead of a global. -->
@@ -481,5 +602,13 @@
   <script src="renderer5.js"></script>
   <script src="renderer6.js"></script>
   <script src="renderer7.js"></script>
+  <script src="renderer8.js"></script>
+  <script src="renderer9.js"></script>
+  <script src="renderer10.js"></script>
+  <script src="emoji.js"></script>
+  <script src="renderer11.js"></script>
+  <script src="renderer12.js"></script>
+  <script src="renderer13.js"></script>
+  <script src="renderer14.js"></script>
 </body>
 </html>
