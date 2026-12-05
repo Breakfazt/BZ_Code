@@ -52,6 +52,42 @@
 // Add one entry for every release (newest last). The main Tutorial tour in renderer2.js is kept up to date separately.
 (function () {
   const WHATS_NEW = {
+    '2.0.0': [
+      { title: 'A new look and a new left bar', body: `<ul>
+        <li>The file list, editor and left bar now sit as separate panels, and the <b>left bar</b> holds your main buttons: Files, Search, your profile picture and the <b>⚙ Settings</b> gear.</li>
+        <li>Menus open out to the side of the bar. Everything you used before is still there, just tidier.</li></ul>` },
+      { title: 'GitHub is under your profile picture', body: `<ul>
+        <li>Click your <b>profile picture</b> at the bottom of the left bar. Sign in or out, save to a new or existing repository, open a GitHub project, find a public project and the <b>Save GitHub Projects to computer</b> setting are all in that menu.</li>
+        <li>The GitHub items are no longer in Settings.</li></ul>` },
+      { title: 'Three themes', body: `<ul>
+        <li>Open <b>⚙ Settings → Theme…</b> to pick <b>Original</b>, <b>Cyberpunk</b> or <b>Retro</b>.</li>
+        <li>Original and Cyberpunk keep the <b>Colors</b> page. <b>Retro</b> has a dark (green) and a light (grey) version with fixed colors, and swaps the left bar for a text menu bar across the top.</li></ul>` },
+      { title: 'Setup page', body: `<ul>
+        <li>The first time you open BZ Code, and once after an update with a new setup page, a <b>Setup page</b> lets you set the look, editor options, tools and GitHub before you start.</li>
+        <li>You can change everything later. Reopen it from <b>⚙ Settings → Setup page…</b>.</li>
+        <li><b>Code suggestions</b> stays in Settings. It is not an AI feature, so it works with or without the AI.</li></ul>` },
+      { title: 'The AI page and chat', body: `<ul>
+        <li>The sparkle button on the left bar opens the new <b>AI page</b>. All AI settings moved there out of Settings.</li>
+        <li>Chat with an AI right in BZ Code. You can connect your own <b>Claude, ChatGPT, Gemini</b> or other provider account with a key, even without the local AI. The key is encrypted and kept on this computer.</li>
+        <li>The chat panel next to your code starts closed. Turn it on in the AI page, <b>Overview</b> tab.</li></ul>` },
+      { title: 'Servers and MCP tools', body: `<ul>
+        <li>The new <b>Servers</b> button on the left bar opens the Servers page: <b>Web servers</b> (serve a folder, or run a command like <i>npm run dev</i>) with a log for each one.</li>
+        <li><b>MCP servers</b> give the AI extra abilities, like reading your project files or looking at your GitHub repos. Four are built in; you can add others from a command.</li>
+        <li>MCP is <b>locked until you connect a cloud AI account</b>, because tools only work with those. Then turn on <b>Let the AI use this</b> in the AI page, <b>Tools (MCP)</b> tab. The AI asks before it changes files.</li></ul>` },
+      { title: 'Emoji, profiles and the monitor', body: `<ul>
+        <li><b>Emoji:</b> <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>E</kbd> or the 😀 in the bottom bar opens a picker. In the editor, type <b>:rocket:</b> style names to get suggestions.</li>
+        <li><b>Profiles:</b> the new button above your GitHub account switches profiles; <b>⚙ Settings → Profiles…</b> saves your whole setup (folder, files, layout, theme, terminal, AI and servers) and switches between setups.</li>
+        <li><b>Resource monitor:</b> click CPU, RAM or Disk in the bottom bar. <b>Terminal history:</b> <kbd>↑</kbd> and <kbd>↓</kbd> keep your last 200 commands in Command Prompt and Git Bash.</li></ul>` },
+      { title: 'Virtual machines', body: `<ul>
+    <li>The <b>cube button</b> on the left bar opens <b>Virtual machines</b>: a whole computer (Linux or Windows) running safely in a window on yours.</li>
+    <li>BZ Code installs <b>VirtualBox</b> for you the first time (Windows asks for permission once).</li>
+    <li><b>Operating system files</b> downloads Ubuntu, Debian or Linux Mint for you. For Windows, Microsoft's download page opens and you pick the ISO you get.</li>
+    <li><b>Create a VM</b>, press <b>Start</b> and choose <b>Show window</b> (VirtualBox's own window) or <b>Run hidden</b> (status only, right here).</li>
+    <li>Open <b>Snapshots and folders</b> on a VM to save and restore its state or share a folder from your PC.</li></ul>` },
+      { title: 'Terminals and resizing', body: `<ul>
+        <li><b>⚙ Settings → Terminals…</b> lists the terminals on your computer (Command Prompt, PowerShell, Git Bash…), lets you pick a default, and saves servers you connect to over SSH.</li>
+        <li>Drag the edge of the file list or the chat panel to resize it. Drag it all the way in to close it. The Output panel works the same way.</li></ul>` },
+    ],
     '1.9.0': [
       { title: 'Optional AI assistant', body: `<ul>
         <li>Open <b>⚙ Settings → AI</b>, choose <b>AI assistant…</b> and press <b>Install</b>. It is not installed unless you choose it. Your computer is tested first, and you are told which size fits it.</li>
@@ -125,6 +161,7 @@
       version = await api.appVersion();
       if (!version) return;
       if (!(s && s.tutorialSeen === true)) { setSeen(version); return; }
+      if (window.bzSetupGate) await window.bzSetupGate; // the setup page, when there is one, comes first
       if (getSeen() !== version && WHATS_NEW[version]) open(); else setSeen(version);
     } catch { /* never get in the way of starting */ }
   }, 1800);
