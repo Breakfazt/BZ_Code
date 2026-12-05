@@ -479,7 +479,8 @@ function createGithub(opts) {
     return info.default_branch || 'main';
   }
 
-  return { status, loginStart, loginWait, loginCancel, setToken, logout, plan, repoExists, listRepos, publish, openRepo, pushChanges, repoBranch, searchPublic };
+  const apiGet = (p) => gh('GET', p, 'reading from GitHub');
+  return { apiGet, status, loginStart, loginWait, loginCancel, setToken, logout, plan, repoExists, listRepos, publish, openRepo, pushChanges, repoBranch, searchPublic };
 }
 
 module.exports = { createGithub };
