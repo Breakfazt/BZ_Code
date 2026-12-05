@@ -12,8 +12,12 @@ const sep = navigator.platform.startsWith('Win') ? '\\' : '/';
 const baseName = (p) => p.split(/[\\/]/).pop();
 
 // ---------- Colors (see colors.js; the Colors page is further down) ----------
+let setupVersion = 0;            // which setup page the person has already been through
+let theme = 'original';          // 'original' | 'cyberpunk' | 'retro' (see themes.js)
+let retroMode = 'dark';          // Retro comes in 'dark' and 'light'
+const themeColors = {};          // the Colors choice each theme remembers (Retro has none)
 let colors = { main: ColorTools.DEFAULTS.main, secondary: ColorTools.DEFAULTS.secondary };
-let palette = ColorTools.derive(colors.main, colors.secondary);
+let palette = BZThemes.palette(theme, retroMode, colors);
 
 // Editor view settings (remembered between launches)
 let fontSize = 14;
@@ -23,14 +27,14 @@ let autoSave = false;
 function monacoThemeData() {
   const mp = palette.monaco;
   return {
-    base: 'vs-dark',
+    base: mp.base || 'vs-dark',
     inherit: true,
     rules: [
       { token: 'comment', foreground: mp.comment, fontStyle: 'italic' },
       { token: 'keyword', foreground: mp.keyword },
-      { token: 'string', foreground: '9ee6b8' },
-      { token: 'number', foreground: 'ffd0a0' },
-      { token: 'type', foreground: '8fd3ff' },
+      { token: 'string', foreground: mp.string || '9ee6b8' },
+      { token: 'number', foreground: mp.number || 'ffd0a0' },
+      { token: 'type', foreground: mp.type || '8fd3ff' },
     ],
     colors: mp.colors,
   };
@@ -38,14 +42,17 @@ function monacoThemeData() {
 
 // Recomputes the palette from the two chosen colors and pushes it to the page, the editor and the terminal.
 function applyColors() {
-  palette = ColorTools.derive(colors.main, colors.secondary);
+  palette = BZThemes.palette(theme, retroMode, colors);
   const st = document.documentElement.style;
   for (const [k, v] of Object.entries(palette.css)) st.setProperty(k, v);
+  document.documentElement.dataset.theme = theme;
+  document.documentElement.dataset.retro = retroMode;
   if (monaco) {
     monaco.editor.defineTheme('purple-night', monacoThemeData());
     monaco.editor.setTheme('purple-night');
   }
   for (const t of termList()) if (t.term) t.term.options.theme = { ...palette.term };
+  if (window.bzThemeUI) window.bzThemeUI();
 }
 
 // ---------- Monaco setup ----------
@@ -101,7 +108,7 @@ require(['vs/editor/editor.main'], (m) => {
   });
   registerCompletion();
   registerAiProviders();
-  restoreSession().then(() => { if (!tutorialSeen) showTutorialAsk(); });
+  restoreSession().then(() => { if (window.bzSetupMaybe) window.bzSetupMaybe(); else if (!tutorialSeen) showTutorialAsk(); });
   // Grammars and file types first (fast), then the slow "is it installed" checks in the background.
   refreshLanguages(true).then(() => { languagesReady = refreshLanguages(); });
 });
@@ -252,9 +259,10 @@ let persistTimer = null;
 
 // Everything remembered between launches.
 function sessionData() {
+  const tc = { ...themeColors, [theme]: colors };
   return {
     rootDir, active, files: [...openFiles.keys()], sidebarHidden, panelHidden, completion: completionOn,
-    tutorialSeen, colors, fontSize, wordWrap, autoSave, ghProject: ghProj, ghCopy, ghLocalDirs, ghSentDirs, recentFolders, ubuntuMode, aiCompletion, aiRecs,
+    tutorialSeen, colors: tc.original || colors, cyberColors: tc.cyberpunk, theme, retroMode, setupVersion, fontSize, wordWrap, autoSave, ghProject: ghProj, ghCopy, ghLocalDirs, ghSentDirs, recentFolders, ubuntuMode, aiCompletion, aiRecs, aiChatPanel, aiPopSeen, aiChatSrc, aiChats, sidebarW, chatW, defaultShell, sshServers, termHistory, emojiRecent, profiles, aiLocalWarnClosed,
   };
 }
 // Saves the folder, open tabs and active file shortly after any change.
@@ -274,8 +282,18 @@ async function restoreSession() {
       const m = ColorTools.normHex(s.colors.main), c2 = ColorTools.normHex(s.colors.secondary);
       if (m) colors.main = m;
       if (c2) colors.secondary = c2;
-      applyColors();
     }
+    themeColors.original = colors;
+    if (s.cyberColors && typeof s.cyberColors === 'object') {
+      const m = ColorTools.normHex(s.cyberColors.main), c2 = ColorTools.normHex(s.cyberColors.secondary);
+      themeColors.cyberpunk = { main: m || BZThemes.defaults('cyberpunk').main, secondary: c2 || BZThemes.defaults('cyberpunk').secondary };
+    }
+    if (['original', 'cyberpunk', 'retro'].includes(s.theme)) theme = s.theme;
+    if (['dark', 'light'].includes(s.retroMode)) retroMode = s.retroMode;
+    if (Number.isFinite(s.setupVersion)) setupVersion = s.setupVersion;
+    colors = themeColors[theme] || { ...BZThemes.defaults(theme) };
+    themeColors[theme] = colors;
+    applyColors();
     if (typeof s.sidebarHidden === 'boolean') setSidebarHidden(s.sidebarHidden);
     if (typeof s.panelHidden === 'boolean') setPanelHidden(s.panelHidden);
     if (typeof s.completion === 'boolean') setCompletion(s.completion);
@@ -283,6 +301,17 @@ async function restoreSession() {
     if (typeof s.wordWrap === 'boolean') wordWrap = s.wordWrap;
     if (typeof s.autoSave === 'boolean') autoSave = s.autoSave;
     if (typeof s.ghCopy === 'boolean') ghCopy = s.ghCopy;
+    aiChats = Array.isArray(s.aiChats) ? s.aiChats.filter((c) => c && typeof c.id === 'string' && Array.isArray(c.msgs)).slice(0, 10).map((c) => ({ id: c.id, title: String(c.title || 'Chat').slice(0, 60), updated: Number(c.updated) || 0, msgs: c.msgs.filter((m) => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string').slice(-40) })) : [];
+    if (typeof s.aiLocalWarnClosed === 'boolean') aiLocalWarnClosed = s.aiLocalWarnClosed;
+    if (Array.isArray(s.profiles)) profiles = s.profiles.filter((p) => p && typeof p.id === 'string' && typeof p.name === 'string' && p.data && typeof p.data === 'object').slice(0, 10);
+    if (Array.isArray(s.termHistory)) termHistory = s.termHistory.filter((x) => typeof x === 'string' && x.length < 500).slice(-200);
+    if (Array.isArray(s.emojiRecent)) emojiRecent = s.emojiRecent.filter((x) => typeof x === 'string').slice(0, 24);
+    if (typeof s.defaultShell === 'string') defaultShell = s.defaultShell.slice(0, 20);
+    if (Array.isArray(s.sshServers)) sshServers = s.sshServers.filter((x) => x && typeof x.name === 'string' && typeof x.host === 'string').slice(0, 20).map((x) => ({ name: x.name.slice(0, 40), host: x.host.slice(0, 120), port: parseInt(x.port, 10) || 22 }));
+    if (Number.isFinite(s.sidebarW)) sidebarW = Math.max(140, Math.min(600, Math.round(s.sidebarW)));
+    if (Number.isFinite(s.chatW)) chatW = Math.max(240, Math.min(700, Math.round(s.chatW)));
+    if (window.bzApplyWidths) window.bzApplyWidths();
+    aiChatPanel = !!s.aiChatPanel; aiPopSeen = !!s.aiPopSeen; aiChatSrc = typeof s.aiChatSrc === 'string' ? s.aiChatSrc : ''; if (window.bzAiSync) window.bzAiSync();
     aiCompletion = !!s.aiCompletion; aiRecs = !!s.aiRecs; // switched off again at start if the AI is not installed
     if (['off', 'replace', 'add'].includes(s.ubuntuMode)) { ubuntuMode = s.ubuntuMode; applyUbuntuMode(); }
     if (Array.isArray(s.recentFolders)) recentFolders = s.recentFolders.filter((x) => x && typeof x.dir === 'string' && typeof x.name === 'string').slice(0, 3).map((x) => ({ dir: x.dir, name: x.name, gh: x.gh && typeof x.gh.owner === 'string' && typeof x.gh.repo === 'string' && typeof x.gh.branch === 'string' ? { owner: x.gh.owner, repo: x.gh.repo, branch: x.gh.branch, linked: x.gh.linked === true } : null }));
@@ -1019,6 +1048,17 @@ $('#how-own').addEventListener('click', async () => {
 // 'main' is the Terminal tab. 'ubuntu' is the extra Ubuntu tab (only used when it was added under Settings).
 let aiCompletion = false; // AI code completion setting
 let aiRecs = false;       // AI code recommendations setting
+let aiChatPanel = false;  // the chat panel on the main page (starts closed)
+let aiPopSeen = false;    // the one-time pop-up that points at the AI button
+let profiles = [];           // saved workspace profiles (at most 10)
+let aiLocalWarnClosed = false;   // the local-AI warning, once closed, stays closed
+let termHistory = [];        // commands typed in the terminal (last 200), for the Up arrow after a restart
+let emojiRecent = [];        // emoji picked lately
+let defaultShell = '';       // the terminal chosen as the default on the Terminals page
+let sshServers = [];         // saved servers: { name, host, port }
+let sidebarW = 240, chatW = 340; // widths dragged by hand
+let aiChats = [];         // saved chats (at most 10), each { id, title, updated, msgs }
+let aiChatSrc = '';       // which AI the chat talks to
 let ubuntuMode = 'off'; // 'off', 'replace' (the Terminal tab runs Ubuntu) or 'add' (Ubuntu gets its own tab)
 const terminals = {
   main: { key: 'main', name: 'terminal', view: '#view-terminal', host: '#term', tools: '#terminal-tools', term: null, fit: null, id: null, started: false,
@@ -1053,7 +1093,7 @@ function fitTerminal() { termList().forEach(fitTerm); }
 async function startShell(t) {
   t.started = true;
   const r = await api.termCreate({
-    key: t.key, cols: t.term.cols, rows: t.term.rows, cwd: rootDir || null, shell: t.shell(),
+    key: t.key, cols: t.term.cols, rows: t.term.rows, cwd: rootDir || null, shell: t.override ? 'ssh' : t.shell(), host: t.override && t.override.host, port: t.override && t.override.port,
   });
   if (r.error) {
     t.term.write('\x1b[31m' + r.error + '\x1b[0m\r\n');
@@ -1081,9 +1121,10 @@ async function openTerm(t) {
         opt.textContent = s.name;
         $('#term-shell').appendChild(opt);
       }
+      if (defaultShell && shells.some((s) => s.id === defaultShell)) $('#term-shell').value = defaultShell;
     }
     t.term = new Term({
-      fontFamily: 'Consolas, "Courier New", monospace',
+      fontFamily: 'Consolas, "Courier New", "Segoe UI Emoji", "Noto Color Emoji", monospace',
       fontSize,
       cursorBlink: true,
       theme: { ...palette.term },
@@ -1092,6 +1133,7 @@ async function openTerm(t) {
     t.term.loadAddon(t.fit);
     t.term.open($(t.host));
     t.term.onData((d) => { if (t.id != null) api.termWrite(t.id, d); });
+    if (window.bzTermHistory) window.bzTermHistory(t);
     let raf = 0;
     new ResizeObserver(() => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => fitTerm(t)); })
       .observe($(t.view));
@@ -1130,7 +1172,7 @@ async function stopTerm(t) {
 }
 $('#term-restart').addEventListener('click', () => restartTerm(terminals.main));
 $('#ubuntu-restart').addEventListener('click', () => restartTerm(terminals.ubuntu));
-$('#term-shell').addEventListener('change', () => restartTerm(terminals.main));
+$('#term-shell').addEventListener('change', () => { terminals.main.override = null; restartTerm(terminals.main); });
 
 // Applies the Ubuntu setting to the page: the Terminal tab becomes Ubuntu, or a separate Ubuntu tab appears, or neither.
 let appliedUbuntuMode = 'off';
