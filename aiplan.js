@@ -43,4 +43,4 @@ function betterWorthOffering(standardMs, totalGB) {
   return { offer: judge('better', estimate) !== 'no' && estimate <= LIMITS.better.ok, estimate };
 }
 
-module.exports = { TIERS, LIMITS, VERY_QUICK_MS, judge, precheck, betterWorthOffering };
+module.exports = { MIN_RAM_BETTER_GB, TIERS, LIMITS, VERY_QUICK_MS, judge, precheck, betterWorthOffering };
