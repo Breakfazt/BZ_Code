@@ -505,6 +505,7 @@ const TUTORIAL = [
     <li>Click the <b>Terminal</b> tab at the bottom for a real command line, like in VS Code.</li>
     <li>Use the dropdown to switch between Command Prompt and PowerShell. It opens in your project folder.</li>
     <li>Good for things like <code>npm install</code>, <code>git</code>, or programs that need a lot of typing.</li>
+    <li><b>Paste</b> with <kbd>Ctrl</kbd>+<kbd>V</kbd> or a right-click. <b>Copy</b> by selecting text, then <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>C</kbd> (or <kbd>Ctrl</kbd>+<kbd>C</kbd> / right-click while text is selected).</li>
     <li>Want Linux? Open <b>⚙ Settings → Ubuntu terminal…</b> to add a real Ubuntu command line next to it, or use it in place of the normal one. It is only installed if you choose it, and you can remove it again there.</li></ul>` },
   { title: 'Emoji', body: `<ul>
     <li>Press <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>E</kbd>, click the 😀 in the bottom bar, or right-click in the editor and choose <b>Insert emoji…</b>. Search by name and click one to put it at your cursor.</li>
@@ -641,6 +642,11 @@ const SHORTCUTS = [
     ['Accept the highlighted suggestion', 'Enter or Tab'],
     ['Jump to the next / previous blank in a template', 'Tab / Shift+Tab'],
     ['Pick a suggestion', '↑ / ↓'],
+  ]],
+  ['Terminal (all terminals)', [
+    ['Paste', 'Ctrl+V, Ctrl+Shift+V, Shift+Insert, or right-click with nothing selected'],
+    ['Copy the selected text', 'Ctrl+Shift+C, or Ctrl+C / right-click while text is selected'],
+    ['Stop the running program (when no text is selected)', 'Ctrl+C'],
   ]],
   ['Terminal (Command Prompt and Git Bash)', [
     ['Earlier command / later command (kept after a restart)', '↑ / ↓'],
