@@ -78,12 +78,32 @@ window.bzTermHistory = function (t) {
     if (d.charCodeAt(0) >= 32 && !d.includes('\x1b') && !d.includes('\r') && !d.includes('\n')) { buf += d; return; }
     if (d === '\t' || d.startsWith('\x1b')) dirty = true;   // the shell changed the line in a way we cannot see
   });
-  t.term.attachCustomKeyEventHandler((e) => {
+  t.histKey = (e) => {
     if (e.type !== 'keydown' || e.ctrlKey || e.altKey || e.shiftKey || e.metaKey || !ours()) return true;
     if (e.key === 'ArrowUp') { if (idx > 0) { if (idx === termHistory.length) draft = buf; idx--; recall(termHistory[idx]); } return false; }
     if (e.key === 'ArrowDown') { if (idx < termHistory.length) { idx++; recall(idx === termHistory.length ? draft : termHistory[idx]); } return false; }
     return true;
+  };
+};
+
+// ---------- Terminal copy and paste ----------
+// Paste: Ctrl+V, Ctrl+Shift+V, Shift+Insert, or a right-click with nothing selected.
+// Copy: Ctrl+Shift+C, or Ctrl+C / right-click while text is selected. Ctrl+C with nothing selected still stops the program.
+window.bzTermClipboard = function (t) {
+  if (!t.term) return;
+  const paste = async () => { try { const s = await api.clipRead(); if (s) t.term.paste(s); } catch { /* nothing to paste */ } };
+  const copy = () => { const s = t.term.getSelection(); if (!s) return false; api.clipWrite(s); t.term.clearSelection(); return true; };
+  t.term.attachCustomKeyEventHandler((e) => {
+    if (e.type === 'keydown' && !e.altKey && !e.metaKey) {
+      const k = e.key.toLowerCase();
+      if (e.ctrlKey && k === 'v') { e.preventDefault(); paste(); return false; }
+      if (e.shiftKey && !e.ctrlKey && e.key === 'Insert') { e.preventDefault(); paste(); return false; }
+      if (e.ctrlKey && e.shiftKey && k === 'c') { e.preventDefault(); copy(); return false; }
+      if (e.ctrlKey && !e.shiftKey && k === 'c' && t.term.hasSelection()) { e.preventDefault(); copy(); return false; }
+    }
+    return t.histKey ? t.histKey(e) : true;
   });
+  if (t.term.element) t.term.element.addEventListener('contextmenu', (e) => { e.preventDefault(); if (!copy()) paste(); });
 };
 
 // ---------- Resource monitor ----------

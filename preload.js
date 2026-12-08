@@ -74,6 +74,8 @@ contextBridge.exposeInMainWorld('api', {
   onUbuntuProgress: (cb) => ipcRenderer.on('ubuntu:progress', (_e, t) => cb(t)),
   termCreate: (opts) => ipcRenderer.invoke('term:create', opts),
   termWrite: (id, data) => ipcRenderer.send('term:write', id, data),
+  clipRead: () => ipcRenderer.invoke('clip:read'),
+  clipWrite: (text) => ipcRenderer.send('clip:write', text),
   termResize: (id, cols, rows) => ipcRenderer.send('term:resize', id, cols, rows),
   termKill: (id) => ipcRenderer.invoke('term:kill', id),
   onTermData: (cb) => ipcRenderer.on('term:data', (_e, p) => cb(p)),
