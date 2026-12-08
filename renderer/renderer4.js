@@ -52,6 +52,17 @@
 // Add one entry for every release (newest last). The main Tutorial tour in renderer2.js is kept up to date separately.
 (function () {
   const WHATS_NEW = {
+    '2.0.2': [
+      { title: 'Copy and paste in every terminal', body: `<ul>
+        <li><b>Paste</b> now works in all terminals, including Ubuntu: press <kbd>Ctrl</kbd>+<kbd>V</kbd>, <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>V</kbd> or <kbd>Shift</kbd>+<kbd>Insert</kbd>, or <b>right-click</b> with nothing selected.</li>
+        <li><b>Copy</b> with <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>C</kbd>, or select text and press <kbd>Ctrl</kbd>+<kbd>C</kbd> or right-click. With nothing selected, <kbd>Ctrl</kbd>+<kbd>C</kbd> still stops the running program.</li></ul>` },
+    ],
+    '2.0.1': [
+      { title: 'Python now comes with tkinter', body: `<ul>
+        <li>Programs that open a window (turtle, <i>graphics.py</i>, tkinter) failed with <i>No module named tkinter</i> on the Python BZ Code used to install. It now installs the <b>full Python</b> from python.org, with <b>tkinter</b>, <b>pip</b> and IDLE.</li>
+        <li>Already installed Python from BZ Code? Open <b>⚙ Settings → Languages… → Install toolchains…</b>. Python shows as not ready until you reinstall it, and the new one replaces the old one.</li>
+        <li>If a program still fails on tkinter, the <b>Output</b> panel now tells you how to fix it.</li></ul>` },
+    ],
     '2.0.0': [
       { title: 'A new look and a new left bar', body: `<ul>
         <li>The file list, editor and left bar now sit as separate panels, and the <b>left bar</b> holds your main buttons: Files, Search, your profile picture and the <b>⚙ Settings</b> gear.</li>

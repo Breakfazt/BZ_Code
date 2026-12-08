@@ -33,21 +33,17 @@ function subdir(dir, re) {
 
 const TOOLCHAINS = [
   {
+    // The full python.org build, installed quietly into our own folder (no admin rights, nothing on PATH,
+    // no shortcuts). Unlike the small "embeddable" zip it includes tkinter (windows for turtle and graphics.py
+    // programs), pip and IDLE.
     id: 'python',
     name: 'Python',
-    covers: 'Python',
-    size: '~12 MB',
+    covers: 'Python (with tkinter and pip)',
+    size: '~60 MB',
     check: 'python --version',
-    // Pinned: python.org keeps every released embeddable zip at a stable URL.
-    async resolve() {
-      return { url: 'https://www.python.org/ftp/python/3.13.15/python-3.13.15-embed-amd64.zip' };
-    },
-    // The embeddable build ships a ._pth file that stops scripts importing sibling files.
-    // Removing it makes `python script.py` behave like a normal install.
-    async post(dir) {
-      for (const f of await fsp.readdir(dir)) if (f.endsWith('._pth')) await fsp.rm(path.join(dir, f));
-    },
-    bins: (dir) => [dir],
+    checkExtra: 'python -c "import tkinter"', // a Python without tkinter counts as "not ready" so the picker offers the fix
+    install: installPython,
+    bins: (dir) => [dir, path.join(dir, 'Scripts')],
   },
   {
     id: 'java',
@@ -322,6 +318,33 @@ async function installDelve(base, report) {
   }
 }
 
+// Python: run the official installer quietly into our folder, then check that tkinter really works.
+const PYTHON_URL = 'https://www.python.org/ftp/python/3.13.15/python-3.13.15-amd64.exe';
+async function installPython(base, report) {
+  const dir = path.join(base, 'python');
+  const exe = path.join(base, '_downloads', 'python-installer.exe');
+  await fsp.mkdir(path.dirname(exe), { recursive: true });
+  try {
+    await download(PYTHON_URL, exe, undefined, (got, total) =>
+      report(total ? `Downloading installer\u2026 ${mb(got)} / ${mb(total)} MB` : `Downloading installer\u2026 ${mb(got)} MB`)
+    );
+    report('Installing Python with tkinter. This takes a minute\u2026');
+    await fsp.rm(dir, { recursive: true, force: true }); // an older small Python without tkinter is replaced
+    await runInstaller(exe, [
+      '/quiet', 'InstallAllUsers=0', `TargetDir=${dir}`, 'Include_tcltk=1', 'Include_pip=1', 'Include_launcher=0',
+      'Include_test=0', 'Include_doc=0', 'Include_dev=0', 'PrependPath=0', 'Shortcuts=0', 'AssociateFiles=0', 'CompileAll=0',
+    ], process.env, report);
+    report('Checking tkinter\u2026');
+    await runInstaller(path.join(dir, 'python.exe'), ['-c', 'import tkinter'], process.env, report);
+    report('Installed');
+  } catch (e) {
+    await fsp.rm(dir, { recursive: true, force: true }).catch(() => {});
+    throw e;
+  } finally {
+    await fsp.rm(exe, { force: true }).catch(() => {});
+  }
+}
+
 async function installRust(base, report) {
   const dir = path.join(base, 'rust');
   const exe = path.join(base, '_downloads', 'rustup-init.exe');
@@ -426,7 +449,7 @@ async function installAll(base, report, checkOk, ids) {
   for (const tc of list) {
     const say = (t) => report(tc.name, t);
     try {
-      if (await checkOk(tc.check)) {
+      if ((await checkOk(tc.check)) && (!tc.checkExtra || (await checkOk(tc.checkExtra)))) {
         say('Already available');
         results.push({ id: tc.id, name: tc.name, status: 'present' });
         continue;
