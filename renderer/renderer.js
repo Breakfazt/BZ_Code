@@ -582,6 +582,9 @@ api.onRunData((p) => {
 api.onRunExit((code) => {
   debugEnded();
   appendOut(`\n[process exited with code ${code}]\n`, 'info');
+  if (/No module named '(?:_tkinter|tkinter|Tkinter)'/.test(runOutput)) {
+    appendOut('\nTip: this Python has no tkinter, which graphics windows (turtle, graphics.py) need.\nOpen ⚙ Settings → Languages… → Install toolchains…, tick Python and install. BZ Code then uses a full Python that includes tkinter.\n', 'info');
+  }
   setRunning(false);
   markErrors(runOutput, runFile, code).catch(() => {});
 });
@@ -1134,6 +1137,7 @@ async function openTerm(t) {
     t.term.open($(t.host));
     t.term.onData((d) => { if (t.id != null) api.termWrite(t.id, d); });
     if (window.bzTermHistory) window.bzTermHistory(t);
+    if (window.bzTermClipboard) window.bzTermClipboard(t);
     let raf = 0;
     new ResizeObserver(() => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => fitTerm(t)); })
       .observe($(t.view));
