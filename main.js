@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, dialog, shell, safeStorage } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, shell, safeStorage, clipboard } = require('electron');
 const path = require('path');
 const fs = require('fs/promises');
 const os = require('os');
@@ -484,6 +484,10 @@ ipcMain.handle('term:create', async (_e, opts) => {
   }
 });
 
+// Copy and paste for the terminals (the page asks here because the terminal draws its own text).
+ipcMain.handle('clip:read', () => clipboard.readText());
+ipcMain.on('clip:write', (_e, text) => { if (typeof text === 'string') clipboard.writeText(text.slice(0, 5000000)); });
+
 ipcMain.on('term:write', (_e, id, data) => {
   const p = terms.get(id);
   if (p && typeof data === 'string') p.write(data);
@@ -619,7 +623,7 @@ const checkOk = (cmd) =>
 ipcMain.handle('tools:list', () =>
   Promise.all(
     TOOLCHAINS.filter((t) => !t.hidden).map(async (t) => ({
-      id: t.id, name: t.name, covers: t.covers, size: t.size, installed: await checkOk(t.check), removable: isInstalledHere(toolsDir(), t.id),
+      id: t.id, name: t.name, covers: t.covers, size: t.size, installed: (await checkOk(t.check)) && (!t.checkExtra || (await checkOk(t.checkExtra))), removable: isInstalledHere(toolsDir(), t.id),
     }))
   )
 );
